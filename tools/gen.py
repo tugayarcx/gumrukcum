@@ -40,9 +40,24 @@ for x in rd('ozel_sart.csv'):
     S.append([x['sart_turu'],x['gtip_onek'].replace('.',''),x['mense'],z(x['ozet']),x['durum'],
               0 if x['dogrulama_durumu']=='dogrulandi' else 1,[h for h in x['haric_onekler'].split(',') if h]])
 O=[];K=[]
+# GİB ÖTV listelerindeki eski (2022 öncesi) GTİP'lerin 2026 TGTC karşılıkları. Kaynak: HS 2022 değişikliği (8517.12 → 8517.13/14, 8525.80 → 8525.81-89, 8701.20 → 8701.21-29).
+# Veritabanı thread'i bunu kaynağında düzeltince bu tablo boşaltılabilir.
+ESKI={'851712000011':['851713000019'],'851712000012':['851714000012'],'851712000019':['851714000019'],
+      '852580':['85258'],'870120':['87012']}
+# Ek paylar (vergi dışı yasal kesintiler). Şimdilik yalnızca cep telefonu; ikincil kaynaktan, teyit bekliyor.
+# [önek, ad, oran %, matrah: 'cif' ya da 'cif+onceki', açıklama, durum(0 doğrulandı/1 teyit)]
+P=[['851713000019','Kültür ve Turizm Bakanlığı payı',1.2,'cif','Cep telefonlarında ithal bedelinin %1,2\'si (10701 sayılı CBK, 3 Ocak 2026\'dan beri).',1],
+   ['851714','Kültür ve Turizm Bakanlığı payı',1.2,'cif','Cep telefonlarında ithal bedelinin %1,2\'si (10701 sayılı CBK, 3 Ocak 2026\'dan beri).',1],
+   ['851713000019','TRT bandrolü',12,'cif+onceki','3093 sayılı Kanun: cep telefonlarında %12, ithal bedeli ile kültür payının toplamı üzerinden.',1],
+   ['851714','TRT bandrolü',12,'cif+onceki','3093 sayılı Kanun: cep telefonlarında %12, ithal bedeli ile kültür payının toplamı üzerinden.',1]]
+# Ek payı olabileceği bilinen ama oranı işlenmemiş ürünler: fişte "eksik" uyarısı çıkar
+PX=[['8471','TRT bandrolü olabilir'],['8528','TRT bandrolü olabilir'],['8519','TRT bandrolü olabilir'],['8521','TRT bandrolü olabilir'],['8525','TRT bandrolü olabilir'],['8527','TRT bandrolü olabilir'],['851762','TRT bandrolü olabilir'],['851713000011','TRT bandrolü ve ÖTV olabilir']]
 for x in rd('vergi_orani.csv'):
     if x['vergi_turu'] not in('OTV','KDV') or x['dogrulama_durumu']=='eskimis' or (x['gecerlilik_bit'] and x['gecerlilik_bit']<today): continue
     row=[x['gtip'].replace('.',''),float(x['oran']) if x['oran']!='' else None,x['birim'],x['kosul'],0 if x['dogrulama_durumu']=='dogrulandi' else 1]
+    if x['vergi_turu']=='OTV' and row[0] in ESKI:   # GİB listesi eski GTİP yazıyor: güncel karşılığına bağla, teyit bekliyor işaretle
+        for yeni in ESKI[row[0]]: O.append([yeni]+row[1:4]+[1])
+        continue
     (O if x['vergi_turu']=='OTV' else K).append(row)
 # Günlük ürün adı → GTİP önekleri (arama sözlüğü). Dosyayı "GTİP arama botu" günceller; yoksa sözlük boş kalır.
 A=[]
@@ -55,7 +70,7 @@ if os.path.exists(V+'urun_esleme.csv'):
         if not pre: continue
         hint=dict(h.split('=',1) for h in (x.get('secim_ipuclari') or '').split('|') if '=' in h)
         A.append([x['ad'].strip(),[e.strip() for e in x['es_anlamlilar'].split('|') if e.strip()],pre,{k.strip().replace('.',''):v.strip() for k,v in hint.items()}])
-rules=json.dumps({'s':S,'z':Z,'o':O,'k':K,'a':A},ensure_ascii=False,separators=(',',':'))
+rules=json.dumps({'s':S,'z':Z,'o':O,'k':K,'a':A,'p':P,'px':PX},ensure_ascii=False,separators=(',',':'))
 with open('data.json','w',encoding='utf-8') as f:
     f.write('{"rows":[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n],\n"rules":'+rules+'}')
 cols=collections.defaultdict(list)

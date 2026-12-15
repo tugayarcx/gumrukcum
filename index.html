@@ -137,6 +137,10 @@ kbd{font:600 .68rem/1 var(--body);border:1px solid rgba(255,255,255,.25);border-
 .sug button:hover,.sug button.on{background:rgba(255,255,255,.09)}
 .sug .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sug .c{flex:none;font:500 .78rem var(--mono);color:#7FC4E2;letter-spacing:.02em}
+.atl{font:700 .82rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:#C8102E;align-self:center;margin-right:10px;writing-mode:horizontal-tb}
+.receipt.gap .mult{color:#C8102E}
+.gapnote{display:block;margin-top:8px;padding:9px 11px;border-radius:8px;background:#FDE7EA;color:#9B0D22;font-weight:600;font-size:.9rem;line-height:1.4}
+.st.gapst{color:#C8102E}.st.gapst::before{background:#C8102E}
 .sameline{margin-top:6px;font-size:.86rem;line-height:1.45;color:#4B6079}
 .more{align-self:flex-start;margin-top:0;background:none;border:0;border-bottom:1px dashed #7FC4E2;color:#7FC4E2;padding:4px 0}
 
@@ -433,12 +437,17 @@ function extras(r,o){const d=r.d,by={},spec=a=>{if(!a.length)return a;const mx=M
   const pre=a=>{const m=a.filter(x=>d.startsWith(x[0]));if(!m.length)return m;const mx=Math.max(...m.map(x=>x[0].length));return m.filter(x=>x[0].length===mx)};
   const ot=pre(RULES.o),kd=pre(RULES.k)[0]||null;
   const due=ot.filter(x=>x[1]!==0);
-  const otr=due.length===1&&ot.length===1&&due[0][2]==='%'&&due[0][1]!=null&&!due[0][4]?due[0][1]:0;
-  return{by,on,ot,due,otr,kd}}
+  let otr=0,otMax=false,otGap=false;
+  if(due.length===1&&ot.length===1&&due[0][2]==='%'){const x=due[0];if(x[1]!=null)otr=x[1];else{const segs=x[3].split('|').slice(1).join('|').split(';'),v=segs.map(t=>(t.match(/%:\s*([\d.,]+)/)||[])[1]).filter(Boolean).map(t=>parseFloat(t.replace(',','.')));if(v.length&&segs.every(t=>/matrah|diğerleri/i.test(t))){otr=Math.max(...v);otMax=true}else otGap=true}}
+  else if(due.length)otGap=true;
+  const ek=RULES.p.filter(x=>d.startsWith(x[0])),px=RULES.px.filter(x=>d.startsWith(x[0])).map(x=>x[1]);
+  const dm=on('DAMPING').map(x=>{const m=RULES.z[x[3]].match(/:\s*%\s*([\d.,]+)\s*\(CIF\)/);return m?parseFloat(m[1].replace(',','.')):null}),dmr=dm.length&&dm.every(v=>v!=null)?Math.max(...dm):0;
+  const gaps=[];if(otGap)gaps.push('ÖTV');if(dm.length&&!dmr)gaps.push('damping');if(on('KORUNMA').length)gaps.push('korunma önlemi');if(r.e)gaps.push('ek mali yükümlülük');px.forEach(t=>gaps.push(t.replace(/ olabilir$/,'')));
+  return{by,on,ot,due,otr,otMax,otGap,ek,px,gaps,dmr,kd}}
 const SNAME={TAREKS:'TAREKS',IHTISAS_GUMRUGU:'Yetkili gümrük',KAYIT_BELGESI:'Kayıt belgesi',GOZETIM:'Gözetim',DAMPING:'Damping önlemi',KORUNMA:'Korunma önlemi',EMY:'Ek mali yükümlülük'};
-const otvTxt=x=>(x[1]==null?'Dilimli oran':x[2]==='%'?'%'+pct(x[1]):fmt(x[1],4)+' '+x[2]);
+const otvTxt=x=>(x[1]==null?'Dilimli':x[2]==='%'?'%'+pct(x[1]):fmt(x[1],4)+' '+x[2]);
 let org=null;
-let ROWS=[],BY={},RULES={s:[],z:[],o:[],k:[],a:[]},ready=false,failed=false,pending=null;
+let ROWS=[],BY={},RULES={s:[],z:[],o:[],k:[],a:[],p:[],px:[]},ready=false,failed=false,pending=null;
 /* Ürün adından koda: elle hazırlanmış adaylar (tarife dili günlük dilden farklı olduğu için) */
 const GUIDE=[
  {k:['ceket','mont','anorak','rüzgarlık','ruzgarlik','yağmurluk','yagmurluk','kaban','parka','yelken ceket'],c:[
@@ -621,16 +630,16 @@ function show(c,q,same){
 function model(){
   const V=Math.max(1,parseFloat($('val').value)||0),m=Math.max(.1,parseFloat($('vol').value)||0),D=cur.d=duty(cur.r,org),G=D.g,I=D.i,X=cur.x=extras(cur.r,org),T=X.otr;
   cur.kdv=X.kd?X.kd[1]:cur.textile?10:20;cur.kdvOk=!!X.kd&&!X.kd[4];
-  const one=(ocean,dk)=>{const fr=200+20*m+ocean*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins,gv=cif*G/100,igv=cif*I/100,otv=(cif+gv+igv)*T/100,dest=(450+150*m)*dk,tot=cif+gv+igv+otv+dest;return{V,m,fr:fr+ins,gv,igv,otv,dest,tot,mult:tot/V,kdv:tot*cur.kdv/100}};
-  const res=org.far?{lo:one(30,.8),mid:one(60,1),hi:one(70,1.3)}:{lo:one(30,.8),mid:one(75,1),hi:one(120,1.3)};if(D.pref){const gg=G,ii=I;res.nopref=(()=>{const fr=200+20*m+(org.far?60:75)*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins;return(cif*(1+cur.r.g/100+cur.r.i/100)*(1+T/100)+450+150*m)/V})()}return res
+  const fees=(cif,gg,ii)=>{let acc=0;const ek=X.ek.map(x=>{const a=(x[3]==='cif'?cif:cif+acc)*x[2]/100;acc+=a;return a});const otv=(cif+gg+ii+acc)*T/100;return{ek,ekT:acc,otv}};
+  const one=(ocean,dk)=>{const fr=200+20*m+ocean*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins,gv=cif*G/100,igv=cif*I/100,dmp=cif*X.dmr/100,F=fees(cif,gv+dmp,igv),dest=(450+150*m)*dk,tot=cif+gv+igv+dmp+F.ekT+F.otv+dest,kdv=tot*cur.kdv/100;return{V,m,fr:fr+ins,gv,igv,dmp,ek:F.ek,otv:F.otv,dest,tot,mult:tot/V,kdv,multK:(tot+kdv)/V}};
+  const res=org.far?{lo:one(30,.8),mid:one(60,1),hi:one(70,1.3)}:{lo:one(30,.8),mid:one(75,1),hi:one(120,1.3)};if(D.pref){const gg=G,ii=I;res.nopref=(()=>{const fr=200+20*m+(org.far?60:75)*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins;const gg=cif*cur.r.g/100,ii=cif*cur.r.i/100,dd=cif*X.dmr/100,F=fees(cif,gg+dd,ii);return(cif+gg+ii+dd+F.ekT+F.otv+450+150*m)/V})()}return res
 }
 function warnings(){
   const r=cur.r,X=cur.x,w=[];
-  if(X.on('DAMPING').length)w.push(['r','Damping önlemi var, toplamda yok','vergiler']);
-  if(X.on('KORUNMA').length)w.push(['r','Korunma önlemi var, toplamda yok','vergiler']);
-  if(X.due.length&&!X.otr)w.push(['r','ÖTV var, toplamda yok','vergiler']);
+  if(X.gaps.length)w.push(['r','Eksik kalem var: '+X.gaps.slice(0,2).join(', ')+'. Gerçek maliyet daha yüksek','vergiler']);
+  if(X.dmr)w.push(['r','Damping var (%'+pct(X.dmr)+'), firmaya göre değişebilir','vergiler']);
+  if(X.otMax)w.push(['r','ÖTV en yüksek dilimden (%'+pct(X.otr)+') hesaplandı','vergiler']);
   if(cur.d.pref)w.push(['r','İndirimli oran için menşe belgesi şart','vergiler']);
-  if(r.e)w.push(['r','Ek mali yükümlülük var, toplamda yok','vergiler']);
   if(r.gk)w.push(['r','Gümrük vergisinde ek koşul var','vergiler']);
   if(cur.full)w.push(['r','Kumaş beyanı kodu değiştirir','riskler']);
   if(X.on('TAREKS').length)w.push(['','TAREKS başvurusu gerekir','sartlar']);
@@ -642,19 +651,20 @@ function warnings(){
 }
 function calc(){
   if(!cur)return;const M=model(),{lo,mid,hi}=M,r=cur.r,D=cur.d;cur.mid=mid;cur.lo=lo;cur.hi=hi;
-  $('mult').innerHTML='<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
-  $('plain').innerHTML='100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir.';
-  $('range').textContent='Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
+  const gap=cur.x.gaps.length>0;$('receipt').classList.toggle('gap',gap);
+  $('mult').innerHTML=(gap?'<small class="atl">en az</small>':'')+'<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
+  $('plain').innerHTML=(gap?'100 USD\'lik mal Türkiye\'de sana <b>en az '+fmt(mid.mult*100)+' USD</b>\'ye gelir. ':'100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir. ')+'KDV dahil <b>×'+fmt(mid.multK,2)+'</b>.'+(gap?'<span class="gapnote">Fişte yok: '+esc(cur.x.gaps.join(', '))+'. Bunlar eklenince tutar artar.</span>':'');
+  $('range').textContent=(gap?'En az, ':'')+'Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
   $('same').hidden=!cur.same;$('same').textContent=cur.same?'Bu üründe '+cur.same+' alt kod var ('+cur.pre+'…). Hepsinde vergi ve şartlar aynı, kesin kodu müşavirin seçer.':'';
   $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
   $('hint').textContent=touched?'Navlun ve varış masrafları hâlâ piyasa tahmini.':'Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
   const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
-  $('lines').innerHTML=L('Mal bedeli',fmt(mid.V),'none','')+L('Navlun, sigorta',fmt(lo.fr)+'–'+fmt(hi.fr),'est','Tahmini')+L('GV %'+pct(D.g),fmt(mid.gv),r.gs||r.gk?'est':'',D.g<r.g?'Belgeyle':r.gs||r.gk?'Teyit et':'Doğrulandı')+L('İGV %'+pct(D.i),fmt(mid.igv),r.is?'est':'',D.i<r.i?'Belgeyle':r.is?'Teyit et':'Doğrulandı')+(cur.x.otr?L('ÖTV %'+pct(cur.x.otr),fmt(mid.otv),'','Doğrulandı'):'')+L('Varış masrafı',fmt(lo.dest)+'–'+fmt(hi.dest),'est','Tahmini');
-  $('total').innerHTML='≈ '+fmt(mid.tot)+'<small>USD</small>';
-  $('kdv').textContent=cur.kdvOk||cur.textile?'Gümrükte ayrıca yaklaşık '+fmt(mid.kdv)+' USD KDV (%'+pct(cur.kdv)+') ödenir. Mükellefsen indirirsin, bu yüzden toplamda yok.':'KDV toplamda yok. Bu kodun KDV oranı henüz doğrulanmadı. Genel oranla (%20) yaklaşık '+fmt(mid.kdv)+' USD eder, mükellefsen indirirsin.';
+  $('lines').innerHTML=L('Mal bedeli',fmt(mid.V),'none','')+L('Navlun, sigorta',fmt(lo.fr)+'–'+fmt(hi.fr),'est','Tahmini')+L('GV %'+pct(D.g),fmt(mid.gv),r.gs||r.gk?'est':'',D.g<r.g?'Belgeyle':r.gs||r.gk?'Teyit et':'Doğrulandı')+L('İGV %'+pct(D.i),fmt(mid.igv),r.is?'est':'',D.i<r.i?'Belgeyle':r.is?'Teyit et':'Doğrulandı')+(cur.x.dmr?L('Damping %'+pct(cur.x.dmr),fmt(mid.dmp),'est','Teyit et'):'')+cur.x.ek.map((x,i)=>L(x[1].replace(' ve Turizm Bakanlığı',' Bakanlığı')+' %'+pct(x[2]),fmt(mid.ek[i]),x[5]?'est':'',x[5]?'Teyit et':'Doğrulandı')).join('')+(cur.x.otr?L('ÖTV %'+pct(cur.x.otr),fmt(mid.otv),cur.x.otMax||cur.x.ot[0][4]?'est':'',cur.x.otMax?'En yüksek dilim':cur.x.ot[0][4]?'Teyit et':'Doğrulandı'):'')+(cur.x.gaps.length?L('Eksik: '+cur.x.gaps.join(', '),'?','gapst','Fişte yok'):'')+L('Varış masrafı',fmt(lo.dest)+'–'+fmt(hi.dest),'est','Tahmini');
+  $('total').innerHTML=(gap?'en az ':'≈ ')+fmt(mid.tot)+'<small>USD</small>';
+  $('kdv').textContent=cur.kdvOk||cur.textile?'Gümrükte ayrıca yaklaşık '+fmt(mid.kdv)+' USD KDV (%'+pct(cur.kdv)+') ödenir. KDV dahil ×'+fmt(mid.multK,2)+'. Mükellefsen KDV\'yi indirirsin, bu yüzden toplamda yok.':'KDV toplamda yok. Bu kodun KDV oranı henüz doğrulanmadı. Genel oranla (%20) yaklaşık '+fmt(mid.kdv)+' USD eder, KDV dahil ×'+fmt(mid.multK,2)+'. Mükellefsen indirirsin.';
   const w=warnings();cur.w=w;$('wn').textContent=w.length;
   $('warns').innerHTML=w.map(x=>`<button class="rowbtn w ${x[0]}" data-layer="${x[2]}"><span class="wi" aria-hidden="true">!</span><span class="tx"><b>${x[1]}</b></span><svg class="chev"><use href="#i-chev"/></svg></button>`).join('');
-  $('t-vergi').textContent='GV %'+pct(D.g)+' · İGV %'+pct(D.i)+(cur.x.otr?' · ÖTV %'+pct(cur.x.otr):'')+(cur.kdvOk||cur.textile?' · KDV %'+pct(cur.kdv):'');
+  $('t-vergi').textContent='GV %'+pct(D.g)+' · İGV %'+pct(D.i)+(cur.x.ek.length?' · '+cur.x.ek.length+' ek pay':'')+(cur.x.otr?' · ÖTV %'+pct(cur.x.otr):'')+(cur.kdvOk||cur.textile?' · KDV %'+pct(cur.kdv):'');
   cur.docs=cur.textile?[...DOCS,'Kumaş kompozisyonu ve kaplaması yazan proforma','Türkçe etiket ve bakım talimatı']:DOCS;{const n=['TAREKS','IHTISAS_GUMRUGU','KAYIT_BELGESI'].filter(k=>(cur.x.by[k]||[]).some(x=>x[4]!=='uygulanmaz')).length+(cur.textile&&!cur.x.by.IHTISAS_GUMRUGU?1:0);$('t-sart').textContent=cur.docs.length+' belge · '+(n?n+' şart':'kayıtlı şart yok')}
   $('t-risk').textContent=(cur.full?(NOTE[cur.code]?5:4):3)+' uyarı';
   $('t-navlun').textContent=fmt(lo.fr)+' – '+fmt(hi.fr)+' USD';
@@ -671,13 +681,15 @@ const GOZ_WHAT='Gözetim, adet ya da kilo başına asgari bir kıymet eşiğidir
 const chk=a=>`<div class="item"><h3>Gereken belgeler</h3><ul class="chk">${a.map((x,i)=>`<li><label><input type="checkbox" id="b${i}"><span>${x}</span></label></li>`).join('')}</ul></div>`;
 const DOCS=['Ticari fatura, ürünler ayrı satırlarda','Çeki listesi','Konşimento','Menşe şahadetnamesi'];
 const SST={uygulanir:['Uygulanır','warn'],uygulanmaz:['Kayıt yok',''],olasi:['Olabilir','est'],bilinmiyor:['Teyit edilmedi','est']};
-const sitems=(ks,what)=>ks.map(k=>(cur.x.by[k]||[]).map(x=>{const st=SST[x[4]]||['',''];return item(SNAME[k]||k,x[5]&&x[4]==='uygulanir'?'Teyit bekliyor':st[0],x[5]?'est':st[1],esc(RULES.z[x[3]])+(x[4]==='uygulanir'&&k!=='TAREKS'&&k!=='IHTISAS_GUMRUGU'?' Fişteki toplama dahil değil.':''),what)}).join('')).join('');
-const otvItems=()=>{const X=cur.x;if(!X.ot.length)return'';return X.ot.map(x=>item('Özel tüketim vergisi, ÖTV',otvTxt(x),x[4]?'est':x[1]===0?'':'warn',esc(x[3])+(x[4]?' Koşula bağlı satır, müşavirinle teyit et.':''))).join('')+item('ÖTV fişte var mı',X.otr?'Toplamda var':X.due.length?'Toplamda yok':'Sıfır oran',X.otr||!X.due.length?'':'warn',X.otr?'ÖTV, CIF kıymet ile GV ve İGV toplamı üzerinden yaklaşık hesaplandı ve fişe eklendi.':X.due.length?'Bu kodda ÖTV maktu, dilimli ya da birden çok satırlı olduğu için fişteki toplama eklenmedi. Maliyeti ciddi biçimde artırabilir, müşavirinle hesapla.':'Listede bu kod için ÖTV sıfır görünüyor.')};
+const sitems=(ks,what)=>ks.map(k=>(cur.x.by[k]||[]).map(x=>{const st=SST[x[4]]||['',''];return item(SNAME[k]||k,x[5]&&x[4]==='uygulanir'?'Teyit bekliyor':st[0],x[5]?'est':st[1],esc(RULES.z[x[3]])+(x[4]==='uygulanir'&&k!=='TAREKS'&&k!=='IHTISAS_GUMRUGU'?(k==='DAMPING'&&cur.x.dmr?' Fişe %'+pct(cur.x.dmr)+' olarak eklendi; firmana özel oran farklıysa tebliğe bak.':' Fişteki toplama dahil değil.'):''),what)}).join('')).join('');
+const otvItems=()=>{const X=cur.x;if(!X.ot.length)return'';return X.ot.map(x=>item('Özel tüketim vergisi, ÖTV',otvTxt(x),x[4]?'est':x[1]===0?'':'warn',esc(x[3])+(x[4]?' Koşula bağlı satır, müşavirinle teyit et.':''))).join('')+item('ÖTV fişte var mı',X.otr?(X.otMax?'En yüksek dilim':'Toplamda var'):X.due.length?'Toplamda yok':'Sıfır oran',X.otr||!X.due.length?'':'warn',X.otr?(X.otMax?'ÖTV birim fiyata göre dilimli. Birim fiyatını bilmediğim için en yüksek dilim (%'+pct(X.otr)+') kullanıldı, ucuz üründe daha düşük olabilir. ':'')+'ÖTV, CIF kıymet, GV, İGV ve ek payların toplamı üzerinden hesaplandı ve fişe eklendi.':X.due.length?'Bu kodda ÖTV maktu, dilimli ya da birden çok satırlı olduğu için fişteki toplama eklenmedi. Maliyeti ciddi biçimde artırabilir, müşavirinle hesapla.':'Listede bu kod için ÖTV sıfır görünüyor.')};
 const LAYERS={
  vergiler:()=>{const r=cur.r,D=cur.d;return['Vergiler',(D.pref?item(org.name+' için indirimli oran','Belge şart','warn','Fişteki oranlar '+esc(D.col)+' sütunundan. Bu oran yalnızca menşe ya da dolaşım belgesiyle (A.TR, EUR.1, Form A gibi) uygulanır. Belge yoksa genel oran alınır: GV %'+pct(r.g)+', İGV %'+pct(r.i)+'.'):'')+(!org.known?item('Ülke listede yok','Teyit et','est','"'+esc(org.name)+'" veritabanındaki ülke listesinde bulunamadı. Genel oran (Diğer Ülkeler) kullanıldı. Ülke adını kontrol et.'):'')+`<div class="item"><div class="kv num">${[['Gümrük vergisi, GV',D.g,r.gs||r.gk?'est':'',r.gs||r.gk?'Teyit et':'Doğrulandı'],['İlave gümrük vergisi, İGV',D.i,r.is?'est':'',r.is?'Teyit et':'Doğrulandı'],...(cur.x.otr?[['Özel tüketim vergisi, ÖTV',cur.x.otr,'','Doğrulandı']]:[]),['KDV',cur.kdv,cur.kdvOk?'':'est',cur.kdvOk?'Doğrulandı':cur.textile?'Teyit bekliyor':'Genel oran, doğrulanmadı']].map(x=>`<div class="ln"><span>${x[0]}</span><i></i><span class="big">%${pct(x[1])}</span><em class="st ${x[2]}" style="width:auto">${x[3]}</em></div>`).join('')}</div></div>`+
    (r.gk?item('Gümrük vergisinde ek koşul','Dikkat','warn','Resmi tabloda bu kod için oran şöyle yazıyor: '+esc(r.gk)+'. Fişteki tutar yalnızca yüzde kısmını içerir.'):'')+
    (r.e?item('Ek mali yükümlülük','Dikkat','warn','Bu kodda ek mali yükümlülük var: '+esc([r.e[0]&&(r.e[1]==='%'?'%'+r.e[0]:r.e[0]+' '+r.e[1]),r.e[2]].filter(Boolean).join(', '))+'. Fişteki toplama dahil değil, müşavirinle hesapla.'):'')+
    item('Nasıl hesaplanır','','','GV ve İGV, CIF kıymet üzerinden alınır. CIF, mal bedeli ile Türkiye gümrüğüne kadarki navlun ve sigortanın toplamıdır. KDV matrahı CIF, GV, İGV ve varış masraflarının toplamıdır.')+
+   (cur.x.gaps.length?item('Fişte olmayan kalemler','Eksik','warn','Bu ürün için şunlar toplamda yok: '+esc(cur.x.gaps.join(', '))+'. Fişteki tutar bu yüzden alt sınırdır, gerçek maliyet daha yüksektir. Müşavirinle tam hesabı yap.'):'')+
+   cur.x.ek.map(x=>item(x[1]+' %'+pct(x[2]),x[5]?'Teyit bekliyor':'Doğrulandı',x[5]?'est':'',esc(x[4])+' Fişe eklendi.')).join('')+
    sitems(['DAMPING','KORUNMA'])+otvItems()+
    (!cur.x.by.DAMPING&&!cur.x.by.KORUNMA&&!cur.x.due.length?(org.known?item('Damping, korunma, ÖTV','Kayıt yok','','Bakanlığın yürürlükteki damping ve korunma önlemleri listesinde ve ÖTV listelerinde bu kod ve '+esc(org.name)+' için kayıt yok. Son kontrol '+DATA_DATE+'.'):item('Damping, korunma, ÖTV','Teyit et','est','Ülke tanınmadığı için ülkeye özel damping ve korunma önlemleri kontrol edilemedi. Ülke adını düzelt ya da müşavirine sor.')):'')+
    item('Gözetim','Taranmadı','est','Gözetim eşikleri henüz veritabanında yok. Eşik varsa vergi beyan ettiğin fiyat yerine eşik değer üzerinden alınır, müşavirine sor.',GOZ_WHAT)+

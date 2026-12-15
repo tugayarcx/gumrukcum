@@ -530,6 +530,8 @@ function search(q,loose){
   if(!hits.length&&!main.length&&al)main=aliasRows(al.a).slice(0,80).map(x=>x[1]);
   const inMain=new Set(main.map(r=>r.c));
   return{al:main.length?al.a:null,main,more:hits.filter(r=>!inMain.has(r.c)).slice(0,60)}}
+/* Düz liste: ölçüm aracı (veritabani/araclar/arama_olc.py) bunu çağırır */
+function find(q){const s=search(q);return s.guide||[...s.main,...s.more].map(r=>[r.c,title(r.t),''])}
 /* Yazarken öneri: önce günlük adlar, sonra en iyi kod eşleşmeleri */
 function suggest(q){
   const f=fold(q).trim();if(f.length<2||!ready)return[];const out=[];

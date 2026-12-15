@@ -127,7 +127,18 @@ kbd{font:600 .68rem/1 var(--body);border:1px solid rgba(255,255,255,.25);border-
 .cand .arr{position:absolute;right:var(--s3);bottom:var(--s3);width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:grid;place-content:center;transition:.2s var(--ease)}
 .cand:hover .arr{background:#fff;color:#10223A;border-color:#fff;transform:translateX(4px)}
 .arr svg{width:16px;height:16px}
-.more{align-self:flex-start;margin-top:var(--s3);background:none;border:0;border-bottom:1px dashed #7FC4E2;color:#7FC4E2;padding:4px 0}
+.nsub{margin-top:var(--s2);max-width:62ch;color:#A9BCD0;font-size:1.02rem;line-height:1.5}
+.nacts{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1);margin-top:var(--s3)}
+.cand .ix em.same{background:rgba(127,196,226,.16);color:#BFE3F3}
+.ask{position:relative}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 12px);z-index:6;display:grid;grid-template-columns:minmax(0,1fr);padding:6px;background:rgba(12,27,47,.97);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 28px 70px rgba(0,0,0,.5)}
+.sug[hidden]{display:none}
+.sug button{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);text-align:left;border:0;background:none;color:#EEF4FA;padding:13px 14px;border-radius:11px;font:500 1.02rem/1.25 var(--body);transition:background .15s}
+.sug button:hover,.sug button.on{background:rgba(255,255,255,.09)}
+.sug .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug .c{flex:none;font:500 .78rem var(--mono);color:#7FC4E2;letter-spacing:.02em}
+.sameline{margin-top:6px;font-size:.86rem;line-height:1.45;color:#4B6079}
+.more{align-self:flex-start;margin-top:0;background:none;border:0;border-bottom:1px dashed #7FC4E2;color:#7FC4E2;padding:4px 0}
 
 /* Sonuç üst satır */
 #sonuc .bar .q{flex:1;min-width:0}
@@ -301,6 +312,7 @@ textarea{width:100%;min-height:190px;margin-top:12px;font:500 .8rem/1.55 var(--c
     <form class="ask" id="ask">
       <input id="q" type="search" autocomplete="off" placeholder="Ürün adı ya da GTİP" aria-label="Ürün adı ya da GTİP">
       <button class="go" type="submit" aria-label="Sor"><svg><use href="#i-arr"/></svg></button>
+      <div class="sug" id="sug" role="listbox" aria-label="Öneriler" hidden></div>
     </form>
     <div class="from">
       <label class="cap" for="o">Nereden geliyor</label>
@@ -316,14 +328,15 @@ textarea{width:100%;min-height:190px;margin-top:12px;font:500 .8rem/1.55 var(--c
 
 <section class="screen" id="netlestir">
   <div class="inner bar">
-    <button class="back" data-act="sor" aria-label="Geri"><svg><use href="#i-back"/></svg><span>Geri</span></button>
+    <button class="back" data-act="nback" aria-label="Geri"><svg><use href="#i-back"/></svg><span>Geri</span></button>
     <div class="status cap"><span>Soru <b id="nq"></b></span><span>Menşe <b id="no"></b></span></div>
   </div>
   <div class="inner mid">
     <p class="cap kicker">Bir adım kaldı</p>
-    <h2>Hangisi seninki?</h2>
+    <h2 id="nh">Hangisi seninki?</h2>
+    <p class="nsub" id="nsub"></p>
     <div class="cands" id="cands"></div>
-    <button class="more" id="more" hidden></button>
+    <div class="nacts"><button class="more" id="more" hidden></button><button class="more" id="other" hidden></button><button class="more" id="unsure" hidden>Emin değilim, en yüksek vergili olanla hesapla</button></div>
   </div>
 </section>
 
@@ -344,6 +357,7 @@ textarea{width:100%;min-height:190px;margin-top:12px;font:500 .8rem/1.55 var(--c
             <div class="mult num" id="mult"></div>
             <p class="plain num" id="plain"></p>
             <p class="rangeline num" id="range"></p>
+            <p class="sameline" id="same" hidden></p>
             <div class="stamp cap" id="stamp"></div>
           </div>
           <div class="lines num" id="lines"></div>
@@ -424,7 +438,7 @@ function extras(r,o){const d=r.d,by={},spec=a=>{if(!a.length)return a;const mx=M
 const SNAME={TAREKS:'TAREKS',IHTISAS_GUMRUGU:'Yetkili gümrük',KAYIT_BELGESI:'Kayıt belgesi',GOZETIM:'Gözetim',DAMPING:'Damping önlemi',KORUNMA:'Korunma önlemi',EMY:'Ek mali yükümlülük'};
 const otvTxt=x=>(x[1]==null?'Dilimli oran':x[2]==='%'?'%'+pct(x[1]):fmt(x[1],4)+' '+x[2]);
 let org=null;
-let ROWS=[],BY={},RULES={s:[],z:[],o:[],k:[]},ready=false,failed=false,pending=null;
+let ROWS=[],BY={},RULES={s:[],z:[],o:[],k:[],a:[]},ready=false,failed=false,pending=null;
 /* Ürün adından koda: elle hazırlanmış adaylar (tarife dili günlük dilden farklı olduğu için) */
 const GUIDE=[
  {k:['ceket','mont','anorak','rüzgarlık','ruzgarlik','yağmurluk','yagmurluk','kaban','parka','yelken ceket'],c:[
@@ -452,53 +466,151 @@ try{saved=JSON.parse(localStorage.getItem('gmr2-saved')||'[]');recent=JSON.parse
 const store=()=>{try{localStorage.setItem('gmr2-saved',JSON.stringify(saved));localStorage.setItem('gmr2-recent',JSON.stringify(recent))}catch(e){}};
 
 fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  RULES=d.rules;ROWS=d.rows.filter(r=>typeof r.g==='number'&&typeof r.i==='number');ROWS.forEach(r=>{BY[r.c]=r;r.n=norm(r.t);r.d=digits(r.c)});
+  RULES=d.rules;ROWS=d.rows.filter(r=>typeof r.g==='number'&&typeof r.i==='number');ROWS.forEach(r=>{BY[r.c]=r;r.n=norm(r.t);r.d=digits(r.c);prep(r)});loadAlias(RULES.a);
   ready=true;$('dcount').textContent=fmt(ROWS.length)+' kod';if(pending){const p=pending;pending=null;ask(p)}
 }).catch(()=>{failed=true;$('msg').textContent='Veri yüklenemedi. Sayfayı yenileyip tekrar dene.'});
 
-function step(s){document.body.dataset.step=s;closeLayer();if(s==='sor'){drawChips();setTimeout(()=>$('q').focus(),50)}}
+function step(s){document.body.dataset.step=s;closeLayer();if(s==='sor'){nst=[];drawChips();setTimeout(()=>$('q').focus(),50)}}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
 function drawChips(){
   const list=recent.length?recent:['yelken ceketi','kulaklık','ayakkabı','6201.40'];
   $('exlab').textContent=recent.length?'Son sorguların':'Örnek';
   $('chips').innerHTML=list.slice(0,4).map(x=>`<button type="button" class="ex" data-q="${esc(x)}">${esc(x)}</button>`).join('');
 }
-function find(q){
+/* ARAMA: kelime bazlı eşleşme (ek toleranslı), günlük dil sözlüğü, başlık/yaprak ağırlıklı sıralama */
+const fold=s=>s.toLocaleLowerCase('tr-TR').replace(/[ıîİ]/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/[üû]/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/â/g,'a');
+const toks=s=>fold(s).split(/[^a-z0-9]+/).filter(Boolean);
+const SUF=/^(l[ae]r)?(i|u|[sy][iu]|l[iu]|[iu]n|n[iu]n|[dt][ae]n?|a|e|y[ae]|l[iu]k|c[iu]|s[iu]z)*$/;
+const STOP=new Set(['ve','veya','ile','icin','bir','bu','gibi','olan','adet','urun','urunu','urunleri','ithal','ithalat','almak','getirmek','istiyorum','fiyat','gtip','kodu','kod']);
+const MOD=new Set(['erkek','kadin','bayan','cocuk','bebek','kiz','unisex','elektrikli','akilli','bluetooth','kablosuz','kablolu','pamuk','pamuklu','deri','suni','sentetik','plastik','ahsap','metal','celik','paslanmaz','cam','orme','dokuma','yun','yunlu','ipek','keten','polyester','naylon','yeni','kullanilmis','ikinci','el','mini','buyuk','kucuk','tasinabilir','sarjli','led','spor','outdoor','kislik','yazlik','su','gecirmez']);
+/* 0 tam, 1 ekli biçim (telefon ~ telefonlar), 2 yazarken önek; -1 yok */
+function wm(q,w,loose){if(w===q)return 0;
+  if(w.length>q.length){if(w.startsWith(q)){if(q.length>=3&&SUF.test(w.slice(q.length)))return 1;if(loose)return 2}return -1}
+  return !loose&&w.length>=4&&q.startsWith(w)&&SUF.test(q.slice(w.length))?1:-1}
+/* Günlük dil → tarife pozisyonu: veritabanındaki urun_esleme.csv'den gelir (data.json rules.a) */
+let ALIAS=[];
+function loadAlias(A){ALIAS=(A||[]).map(x=>({label:x[0],keys:[x[0],...x[1]].map(toks).filter(k=>k.length),pre:x[2].map(p=>p.replace(/\./g,'')),hint:x[3]||{}}))}
+const segCache=new Map();
+function segTok(s){let v=segCache.get(s);if(!v){v=toks(s.replace(/\[[^\]]*\]/g,''));segCache.set(s,v)}return v}
+function prep(r){r.sg=segs(r.t);r.S=r.sg.map(segTok);r.leaf=r.S[r.S.length-1];r.parts=r.leaf.some(w=>/^(aksam|parca)/.test(w))?1:0}
+/* Bir sorgu kelimesinin bir bölümdeki en iyi eşleşmesi: [tür, kelime sırası] ya da null */
+function segHit(q,seg,loose,memo){let v=memo.get(seg);if(v!==undefined)return v;v=null;
+  for(let i=0;i<seg.length;i++){const m=wm(q,seg[i],loose);if(m>=0&&(!v||m<v[0])){v=[m,i];if(!m)break}}memo.set(seg,v);return v}
+function textSearch(Q,loose,pool){
+  if(!Q.length)return[];const memo=Q.map(()=>new Map()),out=[];
+  for(const r of pool||ROWS){let sc=0,ok=true;
+    for(let k=0;k<Q.length&&ok;k++){let best=99,head0=false,deep=false;const L=r.S.length-1;
+      for(let j=0;j<=L;j++){const h=segHit(Q[k],r.S[j],loose&&k===Q.length-1,memo[k]);if(!h)continue;
+        const lev=j===L&&L>0?0:j===0?(L===0?0:6+Math.min(h[1],12)):3;if(j===0&&h[1]===0)head0=true;if(j>0)deep=true;
+        best=Math.min(best,lev+h[0]*1.5)}
+      if(best===99)ok=false;else sc+=best-(head0&&deep?2:0)}
+    if(ok)out.push([sc+r.parts*8+Math.min(r.t.length,400)/400,r])}
+  out.sort((a,b)=>a[0]-b[0]||(a[1].c<b[1].c?-1:1));return out.map(x=>x[1])}
+function aliasFor(Q){let best=null;
+  for(const a of ALIAS)for(const K of a.keys){if(K.length>Q.length)continue;const used=new Set();
+    if(K.every(k=>{const i=Q.findIndex((q,j)=>!used.has(j)&&wm(k,q)>=0);if(i<0)return false;used.add(i);return true})&&(!best||K.length>best.n))best={a,n:K.length,rest:Q.filter((q,j)=>!used.has(j))}}
+  return best}
+function aliasRows(a){const out=[];a.pre.forEach((p,pi)=>{for(const r of ROWS)if(r.d.startsWith(p))out.push([pi,r])});return out}
+/* Arama çekirdeği: {guide} ya da {al, main (sözlükten gelen kodlar), more (metin eşleşmeleri)} */
+function search(q,loose){
   const n=norm(q),d=digits(n);
-  if(/^\d{4,}$/.test(d))return ROWS.filter(r=>r.d.startsWith(d)).map(r=>[r.c,title(r.t),'']);
-  for(const g of GUIDE){if(g.k.some(k=>n.includes(k)))return g.c.filter(c=>BY[c[0]])}
-  let words=n.split(' ').filter(w=>w.length>1).map(w=>w.length>5?w.slice(0,w.length-2):w);
-  if(words.length>1){const known=words.filter(w=>ROWS.some(r=>r.n.includes(w)));if(known.length)words=known}
-  if(!words.length)return[];
-  const hit=[];
-  for(const r of ROWS){let ok=true,score=0;const sg=segs(r.t),last=norm(sg.length>1?sg.slice(1).join(' '):sg[0]),leaf=norm(sg[sg.length-1]);
-    for(const w of words){const i=r.n.indexOf(w);if(i<0){ok=false;break}score+=(leaf.includes(w)?0:last.includes(w)?8:40)+(i===0?0:4)}
-    if(ok)hit.push([score+r.n.length/40,r])}
-  hit.sort((a,b)=>a[0]-b[0]);
-  return hit.slice(0,60).map(x=>[x[1].c,title(x[1].t),''])
-}
+  if(/^\d{2,}$/.test(d))return{main:ROWS.filter(r=>r.d.startsWith(d)).slice(0,400),more:[]};
+  if(!loose)for(const g of GUIDE){if(g.k.some(k=>n.includes(k))){const c=g.c.filter(c=>BY[c[0]]);if(c.length)return{guide:c,main:[],more:[]}}}
+  const Q=toks(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length)return{main:[],more:[]};
+  let main=[];const al=aliasFor(Q);
+  if(al){const rows=aliasRows(al.a),rest=al.rest,memo=rest.map(()=>new Map());
+    const hit=r=>rest.reduce((s,w,k)=>s+(r.S.some(sg=>segHit(w,sg,false,memo[k]))?1:0),0);
+    const sc=rows.map(([pi,r])=>[hit(r),pi,r]);const top=Math.max(0,...sc.map(x=>x[0]));
+    if(!rest.length||top>0||rest.every(w=>MOD.has(w))){
+      sc.sort((a,b)=>b[0]-a[0]||a[2].parts-b[2].parts||a[1]-b[1]||(a[2].c<b[2].c?-1:1));
+      main=(top>0?sc.filter(x=>x[0]===top):sc).slice(0,80).map(x=>x[2])}}
+  let hits=textSearch(Q,loose);
+  if(!hits.length&&Q.length>1){const known=Q.filter(w=>textSearch([w],loose).length);if(known.length&&known.length<Q.length)hits=textSearch(known,loose)}
+  if(!hits.length&&!main.length&&Q.length>1){const each=Q.map(w=>textSearch([w],loose)).filter(x=>x.length).sort((x,y)=>x.length-y.length);if(each.length)hits=each[0]}
+  if(!hits.length&&!main.length&&al)main=aliasRows(al.a).slice(0,80).map(x=>x[1]);
+  const inMain=new Set(main.map(r=>r.c));
+  return{al:main.length?al.a:null,main,more:hits.filter(r=>!inMain.has(r.c)).slice(0,60)}}
+/* Yazarken öneri: önce günlük adlar, sonra en iyi kod eşleşmeleri */
+function suggest(q){
+  const f=fold(q).trim();if(f.length<2||!ready)return[];const out=[];
+  if(/^[\d.\s]+$/.test(f)){const d=digits(f);return ROWS.filter(r=>r.d.startsWith(d)).slice(0,6).map(r=>({t:title(r.t),c:r.c,q:r.c}))}
+  const Q=toks(q);
+  for(const a of ALIAS){if(out.length>=3)break;const k=a.keys.find(K=>{const j=K.join(' ');return j.startsWith(f)||(Q.length===1&&K.some(w=>w.startsWith(Q[0])))});if(k)out.push({t:a.label.replace(/^./,c=>c.toLocaleUpperCase('tr-TR')),c:'',q:a.label})}
+  const s=search(q,true),seen=new Set();
+  for(const r of [...s.main,...s.more]){if(out.length>=6)break;const key=title(r.t);if(seen.has(key))continue;seen.add(key);out.push({t:key,c:r.c,q:r.c})}
+  return out}
+/* SEÇİM: yalnızca maliyeti ya da şartları değiştiren ayrımlar sorulur */
+const okey=r=>{if(r.ok&&r.oo===org.name)return r.ok;const D=duty(r,org),X=extras(r,org);r.oo=org.name;return r.ok=[D.g,D.i,X.otr,X.due.length?1:0,X.on('DAMPING').length?1:0,X.on('KORUNMA').length?1:0,X.on('TAREKS').length?1:0,r.e?1:0,r.gk?1:0].join('|')};
+const uniform=rows=>{const k=okey(rows[0]);return rows.every(r=>okey(r)===k)};
+const clean=s=>s.replace(/\s*\[[^\]]*\]\s*/g,' ').replace(/:\s*$/,'').trim();
+const cut=(s,n)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
+const nice=s=>/^diğer(leri)?$/i.test(s)?'Diğerleri (bunların dışında kalan)':s;
+function cpre(rows){let p=rows[0].d;for(const r of rows)while(!r.d.startsWith(p))p=p.slice(0,-1);p=p.slice(0,p.length<4?p.length:p.length-p.length%2);return p.length<4?p:p.match(/^\d{4}|\d{2}/g).join('.')}
+function depth(rows){for(let j=0;;j++){const s=rows[0].sg[j];if(s===undefined||rows.some(r=>r.sg[j]!==s))return j}}
+function lab(rows){const j=depth(rows);return clean(rows[0].sg[Math.max(0,Math.min(j,rows[0].sg.length)-1)])}
+function osum(rows){const D=rows.map(r=>duty(r,org)),rg=a=>{const lo=Math.min(...a),hi=Math.max(...a);return lo===hi?'%'+pct(lo):'%'+pct(lo)+'–'+pct(hi)};
+  const X=rows.slice(0,120).map(r=>extras(r,org)),fl=[];if(X.some(x=>x.on('DAMPING').length))fl.push('damping');if(X.some(x=>x.on('KORUNMA').length))fl.push('korunma');if(X.some(x=>x.due.length))fl.push('ÖTV');if(X.some(x=>x.on('TAREKS').length))fl.push('TAREKS');
+  return'GV '+rg(D.map(d=>d.g))+' · İGV '+rg(D.map(d=>d.i))+(fl.length?' · '+fl.join(', '):'')}
+function splitSeg(rows){const j=depth(rows),g=new Map();for(const r of rows){const k=r.sg[j]===undefined?r.c:r.sg[j];if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
+  return[...g].map(([k,rs])=>({label:rs.length===1?title(rs[0].t):clean(k),rows:rs}))}
+function split(rows,al){
+  if(al){const g=new Map();let ok=true;for(const r of rows){const p=al.pre.find(p=>r.d.startsWith(p));if(p==null){ok=false;break}if(!g.has(p))g.set(p,[]);g.get(p).push(r)}
+    if(ok&&g.size>1)return[...g].map(([p,rs])=>({label:al.hint[p]||(rs.length===1?title(rs[0].t):lab(rs)),rows:rs}))}
+  return splitSeg(rows)}
+/* Aynı ürünün içinde vergisi ve şartları aynı çıkan seçenekler tek seçenekte toplanır; niş olanlar sona gider */
+function tidy(opts,same){
+  if(same){const g=new Map(),out=[];for(const o of opts){const k=uniform(o.rows)?okey(o.rows[0]):null;if(k&&g.has(k)){const m=g.get(k);m.names.push(o.label);m.rows.push(...o.rows)}else{const m={label:o.label,names:[o.label],rows:[...o.rows]};if(k)g.set(k,m);out.push(m)}}
+    opts=out.map(m=>m.names.length>1?{label:m.names.slice(0,2).map(x=>cut(nice(x),38)).join(' / ')+(m.names.length>2?' ve '+(m.names.length-2)+' seçenek daha':''),rows:m.rows,merged:1}:{label:m.label,rows:m.rows})}
+  const niche=o=>/sivil hava|aksam|parça/i.test(o.label)&&!o.merged?1:0;
+  return opts.map((o,i)=>[niche(o),i,o]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
+let nst=[];
+function choose(rows,q,al,label,name){
+  if(rows.length===1)return show([rows[0].c,name||(al?al.label.replace(/^./,c=>c.toLocaleUpperCase('tr-TR')):title(rows[0].t)),''],q);
+  if(uniform(rows)&&(al||depth(rows)>0))return show([rows[0].c,cut(label||(al?al.label.replace(/^./,c=>c.toLocaleUpperCase('tr-TR')):lab(rows)),70),''],q,rows);
+  nst.push({rows,q,al,label});drawN();if(document.body.dataset.step!=='netlestir')step('netlestir');$('netlestir').scrollTop=0}
+const pad=n=>String(n).padStart(2,'0');
+function drawN(all){const n=nst[nst.length-1],opts=n.opts||(n.opts=tidy(split(n.rows,n.al),!!n.al||depth(n.rows)>0));
+  $('nq').textContent=n.q;$('no').textContent=org.name;
+  $('nh').textContent=nst.length>1?'Biraz daha daralt':'Hangisi seninki?';
+  $('nsub').textContent=n.label?cut(n.label,140):n.guide?'Sana en yakın olanı seç.':n.al?'"'+n.al.label+'" için '+n.rows.length+' kod var. Yalnızca vergiyi ya da şartları değiştiren ayrımı soruyorum.':'Sana en yakın olanı seç. Vergisi aynı olan kodları tek seçenekte topladım.';
+  $('cands').innerHTML=(all?opts:opts.slice(0,6)).map((o,i)=>{const one=o.rows.length===1,uni=one||uniform(o.rows);
+    return `<button class="cand" data-i="${i}"><span class="ix cap"><span>${pad(i+1)} / ${pad(opts.length)}</span>${one?(o.sub&&i===0?'<em>En olası</em>':''):`<em class="${uni?'same':''}">${uni?o.rows.length+' kod, vergisi aynı':'Bir soru daha'}</em>`}</span><b>${esc(cut(nice(o.label),90))}</b><span class="code">${one?o.rows[0].c:cpre(o.rows)+'…'} · ${osum(o.rows)}</span><span class="why">${esc(o.sub||(one?path(o.rows[0].t):''))}</span><span class="arr"><svg><use href="#i-arr"/></svg></span></button>`}).join('');
+  $('more').hidden=all||opts.length<=6;$('more').textContent='Diğer '+(opts.length-6)+' seçeneği göster';
+  $('other').hidden=!(n.other&&n.other.length);if(n.other)$('other').textContent='Aradığım bunlar değil, diğer '+n.other.length+' eşleşmeyi göster';
+  $('unsure').hidden=uniform(n.rows)}
 function ask(q){
-  q=q.trim();if(!q)return;
+  q=q.trim();if(!q)return;hideSug();
   org=origin($('o').value);$('o').classList.toggle('bad',!org);
   if(!org){$('msg').textContent='Nereden geleceğini de yaz, örneğin Çin, Almanya ya da Vietnam.';$('o').focus();return}
   $('o').value=org.name;try{localStorage.setItem('gmr2-origin',org.name);localStorage.setItem('gmr2-city',$('city').value.trim())}catch(e){}
   if(failed)return;
   if(!ready){pending=q;$('msg').textContent='Veri yükleniyor…';return}
-  const c=find(q);$('msg').textContent='';
-  if(!c.length){$('msg').textContent='Eşleşen kod bulamadım. Ürünü tarife cetvelindeki adıyla yaz (örneğin "kulaklık", "spor ayakkabı") ya da GTİP kodunun ilk 4 hanesini gir.';return}
+  const s=search(q);$('msg').textContent='';nst=[];
+  if(!s.guide&&!s.main.length&&!s.more.length){$('msg').textContent='Eşleşen ürün bulamadım. Başka bir adla dene (örneğin "kulaklık", "spor ayakkabı") ya da GTİP kodunun ilk 4 hanesini gir.';return}
   recent=[q,...recent.filter(x=>x!==q)].slice(0,4);store();
-  if(c.length===1)return show(c[0],q);
-  $('nq').textContent=q;$('no').textContent=org.name;
-  const draw=all=>{$('cands').innerHTML=(all?c:c.slice(0,3)).map((x,i)=>{const r=BY[x[0]];return `<button class="cand" data-i="${i}"><span class="ix cap"><span>${String(i+1).padStart(2,'0')} / ${String(c.length).padStart(2,'0')}</span>${i===0&&x[2]?'<em>En olası</em>':''}</span><b>${esc(x[1])}</b><span class="code">${x[0]} · GV %${pct(duty(r,org).g)} · İGV %${pct(duty(r,org).i)}</span><span class="why">${esc(x[2]||path(r.t))}</span><span class="arr"><svg><use href="#i-arr"/></svg></span></button>`}).join('');
-    $('more').hidden=all||c.length<=3;$('more').textContent='Diğer '+(c.length-3)+' kodu göster'};
-  draw(false);$('more').onclick=()=>draw(true);
-  $('cands').onclick=e=>{const b=e.target.closest('.cand');if(b)show(c[+b.dataset.i],q)};
-  step('netlestir');$('netlestir').scrollTop=0;
+  if(s.guide){const rows=s.guide.map(c=>BY[c[0]]);nst.push({rows,q,guide:1,opts:s.guide.map(c=>({label:c[1],sub:c[2],name:c[1],rows:[BY[c[0]]]}))});drawN();step('netlestir');$('netlestir').scrollTop=0;return}
+  choose(s.main.length?s.main:s.more,q,s.main.length?s.al:null);
+  if(nst.length&&s.main.length)nst[0].other=s.more,drawN();
 }
-function show(c,q){
+$('cands').addEventListener('click',e=>{const b=e.target.closest('.cand');if(!b)return;const n=nst[nst.length-1],o=n.opts[+b.dataset.i];choose(o.rows,n.q,null,o.label,o.name)});
+$('more').addEventListener('click',()=>drawN(true));
+$('other').addEventListener('click',()=>{const n=nst[nst.length-1];choose(n.other,n.q,null)});
+$('unsure').addEventListener('click',()=>{const n=nst[nst.length-1];let b=n.rows[0],bv=-1;for(const r of n.rows){const D=duty(r,org),v=D.g+D.i+extras(r,org).otr;if(v>bv){bv=v;b=r}}show([b.c,title(b.t),''],n.q);toast('En yüksek vergili seçenekle hesaplandı.')});
+/* Öneri listesi */
+let sugI=-1,sugT=0,sugL=[];
+function hideSug(){clearTimeout(sugT);$('sug').hidden=true;sugL=[];sugI=-1}
+function drawSug(){sugL=suggest($('q').value);sugI=-1;const el=$('sug');if(!sugL.length){el.hidden=true;return}
+  el.innerHTML=sugL.map((x,i)=>`<button type="button" data-sq="${i}"><span class="t">${esc(x.t)}</span><span class="c">${x.c||'Ürün'}</span></button>`).join('');el.hidden=false}
+$('q').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(drawSug,140)});
+$('q').addEventListener('keydown',e=>{if($('sug').hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugL.length+1)%(sugL.length+1)-0;if(sugI===sugL.length)sugI=-1;[...$('sug').children].forEach((b,i)=>b.classList.toggle('on',i===sugI))}
+  else if(e.key==='Enter'&&sugI>=0){e.preventDefault();const x=sugL[sugI];$('q').value=x.c?x.t:x.q;ask(x.q)}else if(e.key==='Escape'){e.stopPropagation();hideSug()}});
+$('sug').addEventListener('mousedown',e=>e.preventDefault());
+$('sug').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const x=sugL[+b.dataset.sq];$('q').value=x.c?x.t:x.q;ask(x.q)});
+$('q').addEventListener('blur',()=>setTimeout(hideSug,150));
+function show(c,q,same){
   const r=BY[c[0]];if(!r){toast('Bu kod artık veride yok.');return}
   const ch=+r.c.slice(0,2);
-  cur={code:r.c,name:c[1],def:r.t,q,r,ch,textile:ch>=50&&ch<=63,full:ch===62};touched=false;
+  cur={code:r.c,name:c[1],def:r.t,q,r,ch,textile:ch>=50&&ch<=63,full:ch===62,same:same?same.length:0,pre:same?cpre(same):''};touched=false;
   $('val').value=10000;$('vol').value=2;
   $('rname').textContent=c[1];$('rcode').textContent=r.c;$('o2').value=org.name;
   step('sonuc');const rc=$('receipt');rc.style.animation='none';rc.offsetWidth;rc.style.animation='';
@@ -531,6 +643,7 @@ function calc(){
   $('mult').innerHTML='<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
   $('plain').innerHTML='100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir.';
   $('range').textContent='Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
+  $('same').hidden=!cur.same;$('same').textContent=cur.same?'Bu üründe '+cur.same+' alt kod var ('+cur.pre+'…). Hepsinde vergi ve şartlar aynı, kesin kodu müşavirin seçer.':'';
   $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
   $('hint').textContent=touched?'Navlun ve varış masrafları hâlâ piyasa tahmini.':'Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
   const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
@@ -611,6 +724,7 @@ document.addEventListener('click',e=>{
   if(t.id==='copyrfq')return copy($('rfq').value,'Teklif metni kopyalandı.');
   if(t.dataset.saved){const s=saved[+t.dataset.saved];closeLayer();org=origin(s.o||'Çin');$('o').value=org.name;return show([s.code,s.name,''],s.q)}
   if(t.dataset.q){$('q').value=t.dataset.q;return ask(t.dataset.q)}
+  if(t.dataset.act==='nback'){nst.pop();if(nst.length)return drawN();$('msg').textContent='';return step('sor')}
   if(t.dataset.act==='sor'){$('q').value='';$('msg').textContent='';return step('sor')}
   if(t.dataset.layer)openLayer(t.dataset.layer);
 });

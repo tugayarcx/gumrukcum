@@ -44,7 +44,18 @@ for x in rd('vergi_orani.csv'):
     if x['vergi_turu'] not in('OTV','KDV') or x['dogrulama_durumu']=='eskimis' or (x['gecerlilik_bit'] and x['gecerlilik_bit']<today): continue
     row=[x['gtip'].replace('.',''),float(x['oran']) if x['oran']!='' else None,x['birim'],x['kosul'],0 if x['dogrulama_durumu']=='dogrulandi' else 1]
     (O if x['vergi_turu']=='OTV' else K).append(row)
-rules=json.dumps({'s':S,'z':Z,'o':O,'k':K},ensure_ascii=False,separators=(',',':'))
+# Günlük ürün adı → GTİP önekleri (arama sözlüğü). Dosyayı "GTİP arama botu" günceller; yoksa sözlük boş kalır.
+A=[]
+if os.path.exists(V+'urun_esleme.csv'):
+    kodlar=[r['gtip_kodu'].replace('.','') for r in g]
+    for x in rd('urun_esleme.csv'):
+        if x.get('dogrulama_durumu')=='eskimis' or not x['ad'].strip(): continue
+        pre=[p.strip() for p in x['gtip_onekleri'].split('|') if p.strip()]
+        pre=[p for p in pre if any(k.startswith(p.replace('.','')) for k in kodlar)]   # veritabanında karşılığı olmayan önek atılır
+        if not pre: continue
+        hint=dict(h.split('=',1) for h in (x.get('secim_ipuclari') or '').split('|') if '=' in h)
+        A.append([x['ad'].strip(),[e.strip() for e in x['es_anlamlilar'].split('|') if e.strip()],pre,{k.strip().replace('.',''):v.strip() for k,v in hint.items()}])
+rules=json.dumps({'s':S,'z':Z,'o':O,'k':K,'a':A},ensure_ascii=False,separators=(',',':'))
 with open('data.json','w',encoding='utf-8') as f:
     f.write('{"rows":[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n],\n"rules":'+rules+'}')
 cols=collections.defaultdict(list)

@@ -55,10 +55,11 @@ body[data-step="sonuc"] .bg .light{opacity:1}
 body[data-step="sonuc"] .bg .dark{opacity:0}
 
 .app{position:relative;z-index:1;height:100%}
-.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:var(--s3) 18px 128px}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:calc(var(--s4) + env(safe-area-inset-top)) 18px calc(128px + env(safe-area-inset-bottom))}
+@media (max-width:640px){.screen{padding-top:calc(44px + env(safe-area-inset-top))}#sonuc .bar,#netlestir .bar{position:sticky;top:calc(-44px - env(safe-area-inset-top) + 34px);z-index:3;margin:calc(-44px - env(safe-area-inset-top)) -18px 0;padding:calc(44px + env(safe-area-inset-top)) 18px 10px;background:linear-gradient(180deg,rgba(240,243,255,.98) 80%,rgba(240,243,255,0))}}
 body[data-step="sor"] #sor,body[data-step="netlestir"] #netlestir,body[data-step="sonuc"] #sonuc{display:flex}
 .inner{width:100%;max-width:1080px;margin:0 auto}
-@media (min-width:900px){.screen{padding:var(--s4) var(--s5) 128px}}
+@media (min-width:900px){.screen{padding:calc(var(--s4) + env(safe-area-inset-top)) var(--s5) 128px}}
 
 /* Üst satır */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -108,7 +109,7 @@ kbd{font:700 .68rem/1 var(--body);border:1px solid var(--line);border-radius:6px
 .sug .c{flex:none;font:600 .74rem var(--codef);color:var(--ink3)}
 
 /* Geri düğmesi */
-.back{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;background:#fff;border-radius:99px;height:42px;padding:0 16px 0 12px;font:700 .82rem/1 var(--body);box-shadow:var(--shadow2);transition:transform .25s var(--spring)}
+.back{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;background:#fff;border-radius:99px;height:46px;min-width:46px;padding:0 16px 0 12px;font:700 .82rem/1 var(--body);box-shadow:var(--shadow2);transition:transform .25s var(--spring)}
 .back svg{width:16px;height:16px;transition:transform .2s var(--ease)}
 .back:hover svg{transform:translateX(-3px)}.back:active{transform:scale(.94)}
 

@@ -202,6 +202,10 @@ kbd{font:700 .68rem/1 var(--body);border:1px solid var(--line);border-radius:6px
 .st.est::before{background:var(--amber)}.st.warn::before{background:var(--risk)}.st.none::before{visibility:hidden}
 .st.gapst{color:var(--risk)}.st.gapst::before{background:var(--risk)}
 .ln.gapln{background:#FFF0F1}.ln.gapln span,.ln.gapln b{color:#B3202F}
+.subt{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px -10px 0;padding:12px 10px;border-radius:14px;background:#F3F5FF}
+.subt span{font:800 .95rem/1.2 var(--display)}.subt small{display:block;font:600 .74rem var(--body);color:var(--ink3);margin-top:2px}
+.subt b{font:800 1.15rem var(--display);letter-spacing:-.02em;white-space:nowrap}
+.trh{margin:14px 0 2px;font:700 .72rem var(--body);color:#B3202F;letter-spacing:.02em}
 .total{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);border-top:1px solid var(--line);padding:14px 0 0}
 .total .cap{color:var(--ink2)}
 .total b{font:800 1.45rem/1 var(--display);letter-spacing:-.03em;white-space:nowrap}
@@ -678,18 +682,20 @@ function arc(a0,a1,R){const p=t=>[120+R*Math.cos(t*2*Math.PI),120+R*Math.sin(t*2
   const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1-a0>.5?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
 function drawSplit(mid,lo,hi,D,r){const X=cur.x,it=[];
   it.push({k:'mal',l:'Mal bedeli',v:mid.V,t:fmt(mid.V),s:'none',st:''});
-  it.push({k:'fr',l:'Navlun, sigorta',v:mid.fr,t:fmt(lo.fr)+'–'+fmt(hi.fr),s:'warn',st:'Kaba tahmin'});
   it.push({k:'gv',l:'GV %'+pct(D.g),v:mid.gv,t:fmt(mid.gv),s:r.gs||r.gk?'est':'',st:D.g<r.g?'Belgeyle':r.gs||r.gk?'Teyit et':'Doğrulandı'});
   it.push({k:'igv',l:'İGV %'+pct(D.i),v:mid.igv,t:fmt(mid.igv),s:r.is?'est':'',st:D.i<r.i?'Belgeyle':r.is?'Teyit et':'Doğrulandı'});
   if(X.dmr)it.push({k:'dmp',l:'Damping %'+pct(X.dmr),v:mid.dmp,t:fmt(mid.dmp),s:'est',st:'Teyit et'});
   X.ek.forEach((x,i)=>it.push({k:'ek'+i,l:x[1].replace(' ve Turizm Bakanlığı',' Bakanlığı')+' %'+pct(x[2]),v:mid.ek[i],t:fmt(mid.ek[i]),s:x[5]?'est':'',st:x[5]?'Teyit et':'Doğrulandı'}));
   if(X.otr)it.push({k:'otv',l:'ÖTV %'+pct(X.otr),v:mid.otv,t:fmt(mid.otv),s:X.otMax||X.ot[0][4]?'est':'',st:X.otMax?'En yüksek dilim':X.ot[0][4]?'Teyit et':'Doğrulandı'});
-  it.push({k:'dest',l:'Varış masrafı',v:mid.dest,t:fmt(lo.dest)+'–'+fmt(hi.dest),s:'est',st:'Tahmini'});
-  SPLIT=it.filter(x=>x.v>0.5);const T=SPLIT.reduce((a,x)=>a+x.v,0);if(selK&&!SPLIT.some(x=>x.k===selK))selK=null;
+  const tr=[{k:'fr',l:'Navlun, sigorta',v:mid.fr,t:fmt(lo.fr)+'–'+fmt(hi.fr),s:'warn',st:'Kaba tahmin'},{k:'dest',l:'Varış masrafı',v:mid.dest,t:fmt(lo.dest)+'–'+fmt(hi.dest),s:'warn',st:'Kaba tahmin'}];
+  const sub=it.reduce((a,x)=>a+x.v,0);cur.sub=sub;const all=[...it,...tr];
+  SPLIT=all.filter(x=>x.v>0.5);const T=SPLIT.reduce((a,x)=>a+x.v,0);if(selK&&!SPLIT.some(x=>x.k===selK))selK=null;
   let a=0;$('piesvg').innerHTML=SPLIT.map(x=>{const f=x.v/T,g=SPLIT.length>1?Math.min(.004,f/4):0,d=arc(a+g,a+f-g,88);a+=f;return`<path d="${d}" stroke="${PCOL[x.k]}" data-k="${x.k}" class="${x.k===selK?'on':''}"><title>${esc(x.l)}</title></path>`}).join('');
   $('pie').classList.toggle('sel',!!selK);
-  $('lines').innerHTML=it.map(x=>{const inP=x.v>0.5;return`<div class="ln${inP?'':' nopie'}${x.k===selK?' on':''}" ${inP?`data-k="${x.k}" role="button" tabindex="0"`:''}><span class="dot" style="background:${inP?PCOL[x.k]:'#D9DDEE'}"></span><span>${x.l}</span><i></i><b>${x.t}</b><em class="st ${x.s}"><b>${x.st}</b></em></div>`}).join('')+
-    (X.gaps.length?`<div class="ln nopie gapln"><span class="dot" style="background:#E5484D"></span><span>Eksik: ${esc(X.gaps.join(', '))}</span><i></i><b>?</b><em class="st gapst"><b>Fişte yok</b></em></div>`:'');
+  const row=x=>{const inP=x.v>0.5;return`<div class="ln${inP?'':' nopie'}${x.k===selK?' on':''}" ${inP?`data-k="${x.k}" role="button" tabindex="0"`:''}><span class="dot" style="background:${inP?PCOL[x.k]:'#D9DDEE'}"></span><span>${x.l}</span><i></i><b>${x.t}</b><em class="st ${x.s}"><b>${x.st}</b></em></div>`};
+  $('lines').innerHTML=it.map(row).join('')+
+    (X.gaps.length?`<div class="ln nopie gapln"><span class="dot" style="background:#E5484D"></span><span>Eksik: ${esc(X.gaps.join(', '))}</span><i></i><b>?</b><em class="st gapst"><b>Fişte yok</b></em></div>`:'')+
+    `<div class="subt"><span>Ara toplam<small>Mal ve vergiler, navlun hariç</small></span><b>${X.gaps.length?'en az ':''}${fmt(sub)}</b></div><p class="trh">Taşıma · kaba tahmin, rotaya göre hesap yakında</p>`+tr.map(row).join('');
   const S=SPLIT.find(x=>x.k===selK);
   $('pmid').innerHTML=S?`<div><small>${esc(S.l)}</small><b>%${fmt(S.v/T*100,S.v/T<.1?1:0)}</b><em>${fmt(S.v)} USD</em></div>`:`<div><small>${X.gaps.length?'En az toplam':'Toplam'}</small><b>${fmt(T)}</b><em>USD · ×${fmt(mid.mult,2)}</em></div>`}
 function pick(k){selK=selK===k?null:k;drawSplit(cur.mid,cur.lo,cur.hi,cur.d,cur.r)}
@@ -700,12 +706,12 @@ function calc(){
   const gap=cur.x.gaps.length>0;$('receipt').classList.toggle('gap',gap);
   $('mult').innerHTML=(gap?'<small class="atl">en az</small>':'')+'<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
   $('plain').innerHTML=(gap?'100 USD\'lik mal Türkiye\'de sana <b>en az '+fmt(mid.mult*100)+' USD</b>\'ye gelir. ':'100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir. ')+'KDV dahil <b>×'+fmt(mid.multK,2)+'</b>.'+(gap?'<span class="gapnote">Fişte yok: '+esc(cur.x.gaps.join(', '))+'. Bunlar eklenince tutar artar.</span>':'');
-  $('range').textContent=(gap?'En az, ':'')+'Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
+  $('range').textContent='Navlun hariç ×'+fmt((cur.sub||mid.tot)/mid.V,2)+' · '+(gap?'En az, ':'')+'Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
   $('same').hidden=!cur.same;$('same').textContent=cur.same?'Bu üründe '+cur.same+' alt kod var ('+cur.pre+'…). Hepsinde vergi ve şartlar aynı, kesin kodu müşavirin seçer.':'';
   $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
   $('hint').textContent=touched?'Navlun şimdilik kaba tahmin: rota ve ürüne göre hesap yakında geliyor.':'Navlun şimdilik kaba tahmin, rotaya göre hesap yakında. Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
   const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
-  drawSplit(mid,lo,hi,D,r);
+  drawSplit(mid,lo,hi,D,r);$('range').textContent='Navlun hariç ×'+fmt(cur.sub/mid.V,2)+' · '+$('range').textContent.replace(/^Navlun hariç ×[\d,]+ · /,'');
   $('total').innerHTML=(gap?'en az ':'≈ ')+fmt(mid.tot)+'<small>USD</small>';
   $('kdv').textContent=cur.kdvOk||cur.textile?'Gümrükte ayrıca yaklaşık '+fmt(mid.kdv)+' USD KDV (%'+pct(cur.kdv)+') ödenir. KDV dahil ×'+fmt(mid.multK,2)+'. Mükellefsen KDV\'yi indirirsin, bu yüzden toplamda yok.':'KDV toplamda yok. Bu kodun KDV oranı henüz doğrulanmadı. Genel oranla (%20) yaklaşık '+fmt(mid.kdv)+' USD eder, KDV dahil ×'+fmt(mid.multK,2)+'. Mükellefsen indirirsin.';
   const w=warnings();cur.w=w;$('wn').textContent=w.length;

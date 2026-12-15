@@ -678,7 +678,7 @@ function arc(a0,a1,R){const p=t=>[120+R*Math.cos(t*2*Math.PI),120+R*Math.sin(t*2
   const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1-a0>.5?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
 function drawSplit(mid,lo,hi,D,r){const X=cur.x,it=[];
   it.push({k:'mal',l:'Mal bedeli',v:mid.V,t:fmt(mid.V),s:'none',st:''});
-  it.push({k:'fr',l:'Navlun, sigorta',v:mid.fr,t:fmt(lo.fr)+'–'+fmt(hi.fr),s:'est',st:'Tahmini'});
+  it.push({k:'fr',l:'Navlun, sigorta',v:mid.fr,t:fmt(lo.fr)+'–'+fmt(hi.fr),s:'warn',st:'Kaba tahmin'});
   it.push({k:'gv',l:'GV %'+pct(D.g),v:mid.gv,t:fmt(mid.gv),s:r.gs||r.gk?'est':'',st:D.g<r.g?'Belgeyle':r.gs||r.gk?'Teyit et':'Doğrulandı'});
   it.push({k:'igv',l:'İGV %'+pct(D.i),v:mid.igv,t:fmt(mid.igv),s:r.is?'est':'',st:D.i<r.i?'Belgeyle':r.is?'Teyit et':'Doğrulandı'});
   if(X.dmr)it.push({k:'dmp',l:'Damping %'+pct(X.dmr),v:mid.dmp,t:fmt(mid.dmp),s:'est',st:'Teyit et'});
@@ -703,7 +703,7 @@ function calc(){
   $('range').textContent=(gap?'En az, ':'')+'Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
   $('same').hidden=!cur.same;$('same').textContent=cur.same?'Bu üründe '+cur.same+' alt kod var ('+cur.pre+'…). Hepsinde vergi ve şartlar aynı, kesin kodu müşavirin seçer.':'';
   $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
-  $('hint').textContent=touched?'Navlun ve varış masrafları hâlâ piyasa tahmini.':'Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
+  $('hint').textContent=touched?'Navlun şimdilik kaba tahmin: rota ve ürüne göre hesap yakında geliyor.':'Navlun şimdilik kaba tahmin, rotaya göre hesap yakında. Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
   const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
   drawSplit(mid,lo,hi,D,r);
   $('total').innerHTML=(gap?'en az ':'≈ ')+fmt(mid.tot)+'<small>USD</small>';

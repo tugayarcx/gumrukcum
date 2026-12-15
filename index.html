@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1727">
+<meta name="description" content="Bir ürünü Türkiye'ye getirmenin fabrika fiyatının kaç katına geleceğini tek soruda söyler.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gümrükçüm">
+<title>Gümrükçüm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Düzen: tek ekranlık uygulama kabuğu. Sor, Netleştir, Sonuç ekranları üst üste durur, biri görünür.
+   Görsel dil: gümrük evrakı. Sonuç gerçek bir kağıt fiş gibi durur (tek cesur öğe), çevresi sakin.
+   Yazı: Unbounded geniş ve ağır başlıklar ile büyük rakamlar, Geist metin, rakam ve etiketler, Geist Mono yalnızca GTİP kodu. 8 px boşluk ızgarası. */
+:root{color-scheme:dark;
+  --ink:#EEF4FA;--ink2:#9FB3C8;--accent:#7FC4E2;--accent-ink:#06202C;--ice:rgba(127,196,226,.12);
+  --card:#13263E;--card2:rgba(255,255,255,.055);--line:rgba(255,255,255,.13);
+  --risk:#FF6B76;--ok:#4FD1A1;--wait:#F2B757;--amber:#E9A23B;--s0a:#0B1727;
+  --shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -16px rgba(0,0,0,.7);
+}
+.receipt{color-scheme:light;--ink:#10223A;--ink2:#56677D;--accent:#0E5A7A;--line:#D3DDE6;--wait:#9A6209;--s0a:#fff;--paper:#fff;color:var(--ink)}
+:root{
+  --display:"Unbounded","Arial Black","Helvetica Neue",sans-serif;
+  --body:"Geist","Segoe UI",system-ui,sans-serif;
+  --mono:"Geist","Segoe UI",system-ui,sans-serif;
+  --codef:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:48px;--s6:72px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--s0a);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+.small{font-size:.84rem;color:var(--ink2)}
+.code{font-family:var(--codef);letter-spacing:-.01em}
+.cap{font:600 .68rem/1 var(--body);text-transform:uppercase}
+
+/* Zemin */
+.bg{position:fixed;inset:0;z-index:0}
+.bg i{position:absolute;inset:0;transition:opacity .8s ease}
+.bg .dark{background:
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 72px,
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/72px 100%,
+  radial-gradient(90% 70% at 88% -10%,#1b5a80 0%,transparent 60%),
+  linear-gradient(160deg,#122a46,#0b1727 70%)}
+.bg .light{background:
+  linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px) 0 0/100% 72px,
+  linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px) 0 0/72px 100%,
+  radial-gradient(80% 60% at 8% -10%,#11566b 0%,transparent 62%),
+  radial-gradient(60% 50% at 100% 100%,#16365a 0%,transparent 60%),
+  linear-gradient(200deg,#0d2238,#081320 75%);opacity:0}
+body[data-step="sonuc"] .bg .light{opacity:1}
+body[data-step="sonuc"] .bg .dark{opacity:0}
+
+.app{position:relative;z-index:1;height:100%}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:calc(var(--s3) + env(safe-area-inset-top)) var(--s3) calc(128px + env(safe-area-inset-bottom))}
+body[data-step="sor"] #sor,body[data-step="netlestir"] #netlestir,body[data-step="sonuc"] #sonuc{display:flex}
+#sor,#netlestir{color:#EEF4FA}
+.inner{width:100%;max-width:1080px;margin:0 auto}
+@media (min-width:900px){.screen{padding:var(--s4) var(--s5) 128px}}
+
+/* Üst satır */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.brand{display:flex;align-items:center;gap:10px;font:600 .95rem/1 var(--display)}
+.brand svg{width:26px;height:26px}
+.status{display:flex;gap:var(--s2);color:#8FA6BE}
+.status b{color:#EEF4FA;font-weight:500}
+@media (max-width:560px){#sor .status span:nth-child(n+2){display:none}}
+
+/* Sor */
+#sor .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:var(--s5) 0}
+#sor .kicker{color:#7FC4E2;margin-bottom:var(--s3)}
+#sor h1{font-size:clamp(2.1rem,7.4vw,5.4rem);font-weight:800;line-height:1;letter-spacing:-.045em}
+#sor h1 em{font-style:normal;color:#7FC4E2}
+.ask{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5);max-width:760px;border-bottom:2px solid rgba(255,255,255,.35);padding-bottom:var(--s1);transition:border-color .2s}
+.ask:focus-within{border-color:#fff}
+.ask input{flex:1;min-width:0;border:0;background:transparent;font:500 clamp(1.25rem,3.4vw,1.9rem)/1.2 var(--body);letter-spacing:-.01em;color:#fff;padding:var(--s1) 0;outline:none}
+.ask input::placeholder{color:#6F88A3}
+.ask input::-webkit-search-cancel-button{display:none}
+.go{flex:none;width:60px;height:60px;border-radius:50%;border:0;background:#fff;color:#10223A;display:grid;place-content:center;transition:transform .2s var(--ease),background .2s;box-shadow:0 10px 30px -8px rgba(0,0,0,.6)}
+.go svg{width:24px;height:24px;transition:transform .2s var(--ease)}
+.go:hover{background:#7FC4E2}.go:hover svg{transform:translateX(3px)}.go:active{transform:scale(.94)}
+.from{display:grid;grid-template-columns:auto minmax(0,220px) minmax(0,1fr);gap:var(--s1) var(--s3);align-items:end;max-width:760px;margin-top:var(--s3)}
+.from label{color:#7FC4E2;padding-bottom:12px}
+.from input{min-width:0;border:0;border-bottom:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:500 1.1rem/1.2 var(--body);padding:8px 0;outline:none;transition:border-color .2s}
+.from input:focus{border-color:#fff}.from input::placeholder{color:#6F88A3}
+.from input.bad{border-color:#F2B757}
+@media (max-width:640px){.from{grid-template-columns:1fr}.from label{padding:0}}
+.hint{display:flex;gap:var(--s2);align-items:center;margin-top:var(--s2);color:#6F88A3}
+kbd{font:600 .68rem/1 var(--body);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:4px 6px;color:#B9CADB}
+.exs{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);align-items:baseline;margin-top:var(--s5)}
+.exs .cap{color:#6F88A3;width:100%;margin-bottom:var(--s1)}
+.ex{border:0;background:none;padding:6px 0;color:#DCE8F2;font:500 1.02rem var(--body);display:inline-flex;gap:8px;align-items:center;border-bottom:1px dashed rgba(255,255,255,.3);transition:color .2s,border-color .2s}
+.ex::after{content:"↗";font-family:var(--mono);font-size:.8rem;color:#7FC4E2;transition:transform .2s var(--ease)}
+.ex:hover{color:#fff;border-color:#7FC4E2}.ex:hover::after{transform:translate(2px,-2px)}
+.msg{margin-top:var(--s3);color:#F2B757;min-height:1.5em;max-width:60ch}
+
+/* Geri düğmesi */
+.back{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(127,150,175,.4);background:transparent;border-radius:99px;height:40px;padding:0 14px 0 10px;font:600 .68rem/1 var(--body);text-transform:uppercase;transition:background .2s,transform .2s var(--ease)}
+.back svg{width:16px;height:16px;transition:transform .2s var(--ease)}
+.back:hover{background:rgba(127,150,175,.16)}.back:hover svg{transform:translateX(-3px)}.back:active{transform:scale(.96)}
+
+/* Netleştir */
+#netlestir .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:var(--s5) 0}
+#netlestir .kicker{color:#7FC4E2;margin-bottom:var(--s2)}
+#netlestir h2{font-size:clamp(1.8rem,5vw,3.4rem);font-weight:800;line-height:1;letter-spacing:-.045em}
+.cands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--s2);margin-top:var(--s5);perspective:1200px}
+.cand{position:relative;text-align:left;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:var(--s3);padding-bottom:var(--s6);color:#EEF4FA;transition:transform .3s var(--ease),background .2s,border-color .2s;display:flex;flex-direction:column;gap:var(--s2)}
+.cand:hover,.cand:focus-visible{transform:translateY(-6px) translateZ(30px);background:rgba(255,255,255,.1);border-color:#7FC4E2}
+.cand .ix{display:flex;justify-content:space-between;color:#8FA6BE}
+.cand .ix em{font-style:normal;color:#10223A;background:#E9A23B;padding:4px 7px;border-radius:3px;margin:-4px 0}
+.cand b{font:600 1.12rem/1.2 var(--display)}
+.cand .code{color:#7FC4E2;font-size:.92rem}
+.cand .why{font-size:.9rem;color:#A9BCD0;line-height:1.4}
+.cand .arr{position:absolute;right:var(--s3);bottom:var(--s3);width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:grid;place-content:center;transition:.2s var(--ease)}
+.cand:hover .arr{background:#fff;color:#10223A;border-color:#fff;transform:translateX(4px)}
+.arr svg{width:16px;height:16px}
+.more{align-self:flex-start;margin-top:var(--s3);background:none;border:0;border-bottom:1px dashed #7FC4E2;color:#7FC4E2;padding:4px 0}
+
+/* Sonuç üst satır */
+#sonuc .bar .q{flex:1;min-width:0}
+#sonuc .bar h2{font:600 clamp(.95rem,2vw,1.2rem)/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sonuc .bar .sub{color:var(--ink2);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool{flex:none;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card2);font-size:.86rem;font-weight:500;transition:border-color .2s,transform .2s var(--ease),background .2s}
+.tool svg{width:16px;height:16px}
+.tool:hover{border-color:var(--ink)}.tool:active{transform:scale(.95)}
+.tool[aria-pressed="true"]{background:var(--ink);color:var(--s0a);border-color:var(--ink)}
+.tool[aria-pressed="true"] svg{fill:currentColor}
+@media (max-width:640px){.tool span{display:none}.tool{width:40px;padding:0;justify-content:center}.back span{display:none}.back{padding:0;width:40px;justify-content:center}}
+
+/* Sahne */
+.stage{perspective:1600px;margin-top:var(--s4)}
+.board{display:grid;gap:var(--s3);transform-style:preserve-3d;transition:transform .5s var(--ease),filter .5s}
+.col{display:grid;gap:var(--s2);align-content:start}
+
+/* Fiş */
+.receipt{position:relative;background:var(--paper);border-radius:24px;padding:var(--s4) var(--s4) var(--s3);box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 40px 80px -30px rgba(0,0,0,.8),0 0 120px -40px rgba(127,196,226,.5);animation:rise .7s var(--ease) both;overflow:hidden}
+@keyframes rise{from{transform:translateZ(-300px) rotateX(16deg) translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.rhead{display:flex;justify-content:space-between;gap:var(--s2);color:var(--ink2);padding-bottom:var(--s2);border-bottom:1px solid var(--line)}
+.hero{position:relative;padding:var(--s4) 0 var(--s3)}
+.hero .cap{color:var(--ink2)}
+.mult{font:800 clamp(3.6rem,13vw,6.2rem)/.9 var(--display);margin:var(--s2) 0 var(--s3);display:flex;align-items:baseline}
+.mult i{font-style:normal;font-weight:400;color:var(--accent);font-size:.5em;margin-right:.12em;letter-spacing:0;transform:translateY(-.22em)}
+.plain{font-size:1.06rem;line-height:1.4;max-width:30ch}
+.plain b{font-weight:600}
+.rangeline{margin-top:var(--s1);color:var(--ink2);font:500 .86rem var(--body)}
+.stamp{position:absolute;right:0;top:var(--s3);display:inline-flex;align-items:center;gap:7px;border:1px solid currentColor;color:var(--wait);border-radius:99px;padding:7px 11px}
+.stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.stamp.own{color:var(--accent)}
+.lines{display:grid;gap:11px;padding:var(--s3) 0;border-top:1px solid var(--line);font:500 .98rem/1.3 var(--body)}
+.ln{display:flex;align-items:baseline;gap:8px}
+.ln>span{color:var(--ink)}
+.ln>i{flex:1;min-width:12px;border-bottom:1.5px dotted var(--line);transform:translateY(-3px)}
+.ln>b{font-weight:700;font-size:1.05em;white-space:nowrap;letter-spacing:-.01em}
+.st{flex:none;width:92px;display:inline-flex;align-items:center;gap:6px;font:600 .64rem/1 var(--body);text-transform:uppercase;color:var(--ink2)}
+.st::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.st.est::before{background:var(--amber)}.st.warn::before{background:var(--risk)}.st.none::before{visibility:hidden}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);background:linear-gradient(120deg,#10223A,#0E4560);color:#fff;border-radius:14px;padding:var(--s2) 20px}
+.total b{font:800 1.5rem/1 var(--display);white-space:nowrap}
+.total small{font:600 .7rem var(--body);opacity:.7;margin-left:6px}
+.kdv{margin-top:var(--s2);font-size:.82rem;line-height:1.45;color:var(--ink2)}
+@media (max-width:560px){.receipt{padding:var(--s3) 20px var(--s2)}.st{width:auto}.st b{display:none}.stamp{font-size:.58rem;padding:6px 8px}.rhead span:last-child{display:none}}
+
+/* Kendi rakamın */
+.fields{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-radius:14px;background:var(--card2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:hidden}
+.field{padding:12px 14px;display:grid;gap:8px}
+.field+.field{border-left:1px solid var(--line)}
+.field.wide{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.field label{color:var(--ink2)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper input{flex:1;min-width:0;width:100%;border:0;background:transparent;font:800 1.1rem/1 var(--display);color:var(--ink);text-align:center;outline:none;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.stepper button{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;font:500 1.1rem/1 var(--mono);display:grid;place-content:center;transition:.15s var(--ease)}
+.stepper button:hover{background:var(--ink);color:var(--s0a);border-color:var(--ink)}.stepper button:active{transform:scale(.9)}
+.field:focus-within{background:var(--ice)}
+#o2{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:600 .95rem/1 var(--display);letter-spacing:-.03em;text-align:right;outline:none}
+.hintrow{font-size:.82rem;color:var(--ink2);min-height:1.2em}
+
+/* Uyarılar ve kutucuklar */
+.sec{color:var(--ink2);padding:var(--s1) 0 0}
+.rowbtn{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 16px;transition:transform .25s var(--ease),border-color .2s,box-shadow .25s}
+.rowbtn:hover,.rowbtn:focus-visible{border-color:rgba(127,196,226,.6);background:rgba(255,255,255,.09);transform:translateY(-2px);box-shadow:var(--shadow)}
+.rowbtn:active{transform:scale(.985)}
+.rowbtn .ic{flex:none;width:38px;height:38px;border-radius:10px;background:var(--ice);box-shadow:inset 0 0 0 1px rgba(127,196,226,.2);color:var(--accent);display:grid;place-content:center}
+.rowbtn .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rowbtn .tx{flex:1;min-width:0}
+.rowbtn b{display:block;font:600 .92rem/1.2 var(--display)}
+.rowbtn .tx span{display:block;font:500 .82rem/1.3 var(--body);color:var(--ink2);margin-top:4px}
+.rowbtn .chev{flex:none;width:16px;height:16px;color:var(--ink2);transition:transform .2s var(--ease)}
+.rowbtn:hover .chev{transform:translateX(3px);color:var(--ink)}
+.rowbtn.w{padding:14px;border-radius:14px;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(135deg,#F7C14F,#E9A23B);color:#1B1403;box-shadow:0 14px 30px -14px rgba(233,162,59,.8),inset 0 1px 0 rgba(255,255,255,.45)}
+.rowbtn.w.r{background:linear-gradient(135deg,#FF6470,#E02C3B);color:#fff;box-shadow:0 14px 30px -12px rgba(230,57,70,.9),inset 0 1px 0 rgba(255,255,255,.3)}
+.rowbtn.w:hover,.rowbtn.w:focus-visible{transform:translateY(-3px) scale(1.01);filter:brightness(1.06);background:linear-gradient(135deg,#F7C14F,#E9A23B)}
+.rowbtn.w.r:hover,.rowbtn.w.r:focus-visible{background:linear-gradient(135deg,#FF6470,#E02C3B)}
+.rowbtn.w .wi{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.16);display:grid;place-content:center;font:800 1rem/1 var(--display)}
+.rowbtn.w.r .wi{background:rgba(255,255,255,.22);animation:ping 1.6s ease-out 2}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+.rowbtn.w b{font:600 .88rem/1.25 var(--display);letter-spacing:-.03em}
+.rowbtn.w .chev{color:inherit;opacity:.75}
+.sec .n{display:inline-grid;place-content:center;min-width:20px;height:20px;border-radius:99px;background:var(--risk);color:#fff;margin-left:8px;letter-spacing:0;padding:0 6px}
+.cta{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:10px 10px 10px 22px;text-align:left;background:linear-gradient(180deg,#9AD6EE,#6FB9D9);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 18px 36px -14px rgba(127,196,226,.7);transition:transform .2s var(--ease),filter .2s}
+.cta b{display:block;font:600 1rem/1.15 var(--display)}
+.cta span span{display:block;font:500 .82rem var(--body);opacity:.8;margin-top:4px}
+.cta .arr{flex:none;width:48px;height:48px;border-radius:12px;background:rgba(6,32,44,.14);display:grid;place-content:center;transition:.2s var(--ease)}
+.cta:hover{transform:translateY(-2px);filter:brightness(1.08)}.cta:hover .arr{background:#06202C;color:#7FC4E2}.cta:active{transform:scale(.98)}
+.disc{font:500 .74rem/1.5 var(--body);color:var(--ink2)}
+
+@media (min-width:1000px){
+  .board{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--s5);align-items:start}
+  .col.side{transform:translateZ(-30px);padding-top:var(--s1)}
+  body.layer-open .board{transform:translateX(-170px) scale(.93);filter:brightness(.9)}
+}
+@media (max-width:999px){body.layer-open .board{transform:scale(.95);filter:brightness(.85)}}
+
+/* Katman */
+.scrim{position:fixed;inset:0;z-index:5;background:rgba(11,23,39,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+body.layer-open .scrim{opacity:1;pointer-events:auto}
+.layer{position:fixed;z-index:6;background:rgba(17,35,58,.92);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid var(--line);box-shadow:0 -20px 70px -10px rgba(11,23,39,.5);display:flex;flex-direction:column;transition:transform .45s var(--ease);visibility:hidden}
+body.layer-open .layer{visibility:visible}
+.layer header{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s2);padding:var(--s3) var(--s3) var(--s2);border-bottom:1px solid var(--line)}
+.layer header .cap{color:var(--ink2);display:block;margin-bottom:8px}
+.layer header h2{font:800 1.5rem/1 var(--display)}
+.x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-content:center;transition:.2s var(--ease)}
+.x svg{width:16px;height:16px}.x:hover{background:var(--ink);color:var(--s0a);border-color:var(--ink);transform:rotate(90deg)}
+.layer .body{overflow-y:auto;padding:0 var(--s3) var(--s4)}
+@media (max-width:899px){.layer{left:0;right:0;bottom:0;max-height:88%;border-radius:20px 20px 0 0;transform:translateY(105%)}.layer::before{content:"";width:40px;height:4px;border-radius:9px;background:var(--line);margin:10px auto -8px}body.layer-open .layer{transform:none}}
+@media (min-width:900px){.layer{top:16px;right:16px;bottom:16px;width:440px;border-radius:20px;transform:translateX(110%)}body.layer-open .layer{transform:none}}
+.item{padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item h3{font:600 .95rem/1.25 var(--display);display:flex;justify-content:space-between;gap:var(--s2);align-items:baseline}
+.item h3 .st{width:auto}
+.item p{font-size:.93rem;line-height:1.5;color:var(--ink2);margin-top:8px;max-width:46ch}
+.item details{margin-top:12px}
+.item summary{cursor:pointer;list-style:none;display:inline-flex;gap:6px;align-items:center;font:600 .68rem var(--body);text-transform:uppercase;color:var(--accent);border-bottom:1px dashed var(--accent);padding-bottom:2px}
+.item summary::-webkit-details-marker{display:none}
+.item summary::after{content:"+"}.item details[open] summary::after{content:"−"}
+.kv{display:grid;gap:12px;font:500 .95rem var(--body)}
+.kv .big{font:800 1.5rem/1 var(--display)}
+.chk{list-style:none;margin:12px 0 0;padding:0;display:grid;font-size:.95rem}
+.chk li+li{border-top:1px dashed var(--line)}
+.chk label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:11px 0}
+.chk input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:1px 0 0;border:1.5px solid var(--ink2);border-radius:5px;flex:none;display:grid;place-content:center;transition:.15s}
+.chk input:checked{background:var(--accent);border-color:var(--accent)}
+.chk input:checked::after{content:"";width:9px;height:5px;border:2px solid var(--accent-ink);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.chk input:checked+span{color:var(--ink2);text-decoration:line-through}
+textarea{width:100%;min-height:190px;margin-top:12px;font:500 .8rem/1.55 var(--codef);color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:14px;resize:vertical}
+.btn2{display:inline-flex;align-items:center;gap:10px;margin-top:12px;border:0;background:var(--ink);color:var(--s0a);border-radius:99px;padding:12px 20px;font-weight:600;transition:.2s var(--ease)}
+.btn2:hover{transform:translateY(-2px)}.btn2:active{transform:scale(.96)}
+.links{margin:0;padding:0;list-style:none}
+.links a{display:flex;justify-content:space-between;gap:var(--s2);padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:500;transition:padding .2s var(--ease),color .2s}
+.links a::after{content:"↗";font-family:var(--mono);color:var(--accent)}
+.links a:hover{padding-left:8px;color:var(--accent)}
+.saved{display:grid}
+.saved button{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:var(--s2) 0;transition:padding .2s var(--ease)}
+.saved button:hover{padding-left:8px}
+.saved b{display:block;font:600 .95rem/1.2 var(--display)}
+.saved .m{font:800 1.3rem/1 var(--display);color:var(--accent)}
+
+/* Dok */
+.dock{position:fixed;z-index:4;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(13,28,48,.86);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 44px -14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+.dock button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#B9CADB;border-radius:99px;height:44px;padding:0 16px;font:600 .68rem/1 var(--body);text-transform:uppercase;white-space:nowrap;transition:.2s var(--ease)}
+.dock button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dock button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.dock button.main{background:#fff;color:#10223A;padding:0 22px;font-weight:700}
+.dock button.main:hover{background:#7FC4E2}.dock button:active{transform:scale(.94)}
+.toast{position:fixed;z-index:9;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--s0a);padding:12px 18px;border-radius:99px;font:500 .84rem var(--body);opacity:0;transition:.3s var(--ease);pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-step="sor">
+<div class="bg" aria-hidden="true"><i class="dark"></i><i class="light"></i></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="app">
+<section class="screen" id="sor">
+  <div class="inner bar">
+    <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M16 3c5 8 8 15 10 22H16z"/><path d="M14 8C11 15 8 21 5 25h9z"/><path d="M3 29q13 3 26 0"/></svg>Gümrükçüm</div>
+    <div class="status cap"><span>Veri <b>15.12.2026</b></span><span><b id="dcount">yükleniyor</b></span></div>
+  </div>
+  <div class="inner mid">
+    <p class="cap kicker">Varış maliyeti, tek soruda</p>
+    <h1>Ne getiri<wbr>yorsun<em>?</em></h1>
+    <form class="ask" id="ask">
+      <input id="q" type="search" autocomplete="off" placeholder="Ürün adı ya da GTİP" aria-label="Ürün adı ya da GTİP">
+      <button class="go" type="submit" aria-label="Sor"><svg><use href="#i-arr"/></svg></button>
+    </form>
+    <div class="from">
+      <label class="cap" for="o">Nereden geliyor</label>
+      <input id="o" form="ask" list="ulkeler" autocomplete="off" placeholder="Ülke" aria-label="Menşe ülke">
+      <input id="city" form="ask" autocomplete="off" placeholder="Şehir ya da liman (isteğe bağlı)" aria-label="Yükleme şehri ya da limanı">
+      <datalist id="ulkeler"></datalist>
+    </div>
+    <div class="hint cap"><kbd>Enter ↵</kbd><span>yaz ve sor</span></div>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="exs"><span class="cap" id="exlab">Örnek</span><span id="chips" style="display:contents"></span></div>
+  </div>
+</section>
+
+<section class="screen" id="netlestir">
+  <div class="inner bar">
+    <button class="back" data-act="sor" aria-label="Geri"><svg><use href="#i-back"/></svg><span>Geri</span></button>
+    <div class="status cap"><span>Soru <b id="nq"></b></span><span>Menşe <b id="no"></b></span></div>
+  </div>
+  <div class="inner mid">
+    <p class="cap kicker">Bir adım kaldı</p>
+    <h2>Hangisi seninki?</h2>
+    <div class="cands" id="cands"></div>
+    <button class="more" id="more" hidden></button>
+  </div>
+</section>
+
+<section class="screen" id="sonuc">
+  <div class="inner bar">
+    <button class="back" data-act="sor" aria-label="Yeni soru"><svg><use href="#i-back"/></svg><span>Yeni soru</span></button>
+    <div class="q"><h2 id="rname"></h2><p class="cap sub"><span id="rcode"></span> · <span id="rorigin"></span></p></div>
+    <button class="tool" id="save" aria-pressed="false" aria-label="Kaydet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg><span id="savelab">Kaydet</span></button>
+    <button class="tool" id="share" aria-label="Özeti kopyala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Kopyala</span></button>
+  </div>
+  <div class="inner stage">
+    <div class="board" id="board">
+      <div class="col">
+        <div class="receipt" id="receipt">
+          <div class="rhead cap"><span>Varış maliyeti fişi</span><span class="num" id="rdate"></span></div>
+          <div class="hero">
+            <p class="cap">Fabrika fiyatının</p>
+            <div class="mult num" id="mult"></div>
+            <p class="plain num" id="plain"></p>
+            <p class="rangeline num" id="range"></p>
+            <div class="stamp cap" id="stamp"></div>
+          </div>
+          <div class="lines num" id="lines"></div>
+          <div class="total num"><span class="cap">Toplam, KDV hariç</span><b id="total"></b></div>
+          <p class="kdv num" id="kdv"></p>
+        </div>
+        <div class="fields">
+          <div class="field"><label class="cap" for="val">Mal bedeli, USD</label><div class="stepper"><button type="button" data-step="val:-1000" aria-label="Bedeli azalt">−</button><input id="val" type="number" inputmode="decimal" min="1" step="100" value="10000"><button type="button" data-step="val:1000" aria-label="Bedeli artır">+</button></div></div>
+          <div class="field"><label class="cap" for="vol">Hacim, m³</label><div class="stepper"><button type="button" data-step="vol:-0.5" aria-label="Hacmi azalt">−</button><input id="vol" type="number" inputmode="decimal" min="0.1" step="0.1" value="2"><button type="button" data-step="vol:0.5" aria-label="Hacmi artır">+</button></div></div>
+          <div class="field wide"><label class="cap" for="o2">Menşe ülke</label><input id="o2" list="ulkeler" autocomplete="off" aria-label="Menşe ülke"></div>
+          <div class="field wide"><span class="cap" style="color:var(--ink2)">Taşıma</span><span class="cap" id="mode">Parça yük</span></div>
+        </div>
+        <p class="hintrow" id="hint"></p>
+      </div>
+      <div class="col side">
+        <p class="cap sec">Dikkat et<span class="n num" id="wn"></span></p>
+        <div class="col" id="warns" style="gap:8px"></div>
+        <p class="cap sec" style="margin-top:var(--s2)">Ayrıntılar</p>
+        <button class="rowbtn" data-layer="vergiler"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg></span><span class="tx"><b>Vergiler</b><span id="t-vergi"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button class="rowbtn" data-layer="sartlar"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></svg></span><span class="tx"><b>Şartlar ve belgeler</b><span id="t-sart"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button class="rowbtn" data-layer="riskler"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="tx"><b>Riskler</b><span id="t-risk"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button class="rowbtn" data-layer="navlun"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5z"/><path d="M6 17V9h12v8M9 9V5h6v4"/></svg></span><span class="tx"><b>Navlun</b><span class="num" id="t-navlun"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button class="rowbtn" data-layer="kaynaklar"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="tx"><b>Kaynaklar</b><span>Resmi dosyalar</span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button class="cta" data-layer="navlun" style="margin-top:var(--s2)"><span><b>Navlun teklifi iste</b><span>Gerçek fiyat için hazır metin</span></span><span class="arr"><svg width="20" height="20"><use href="#i-arr"/></svg></span></button>
+        <p class="disc">Yaklaşık hesap. Beyandan önce müşavirine doğrulat.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="layer" id="layer" role="dialog" aria-modal="true" aria-labelledby="ltitle">
+  <header><div><span class="cap" id="lkick"></span><h2 id="ltitle"></h2></div><button class="x" id="lclose" aria-label="Kapat"><svg><use href="#i-x"/></svg></button></header>
+  <div class="body" id="lbody"></div>
+</aside>
+
+<nav class="dock" aria-label="Menü">
+  <button data-layer="kayitlilar"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Kayıtlılar</button>
+  <button class="main" data-act="sor">Sor</button>
+  <button data-layer="hakkinda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Hakkında</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=n=>fmt(n,Number.isInteger(n)?0:1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DATA_DATE='15.12.2026';
+/* Menşe: veritabanındaki ülke → tercihli sütun eşlemesi. Sütunu olmayan ülkeye Diğer Ülkeler oranı uygulanır. */
+const CDB={"c":[{"k":"AE","n":"Birleşik Arap Emirlikleri","s":[["AE",[]],["TPS_OIC",[]]]},{"k":"AF","n":"Afganistan","s":[["EAGU",[]]]},{"k":"AL","n":"Arnavutluk","s":[["STA1",[]]]},{"k":"AO","n":"Angola","s":[["EAGU",[]]]},{"k":"AT","n":"Avusturya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BA","n":"Bosna-Hersek","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["BA",[]],["BA+EFTA+FO",[]],["STA1",[]]]},{"k":"BD","n":"Bangladeş","s":[["D8",[]],["EAGU",["50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"BE","n":"Belçika","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BF","n":"Burkina Faso","s":[["EAGU",[]]]},{"k":"BG","n":"Bulgaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BH","n":"Bahreyn","s":[["TPS_OIC",[]]]},{"k":"BI","n":"Burundi","s":[["EAGU",[]]]},{"k":"BJ","n":"Benin","s":[["EAGU",[]]]},{"k":"BO","n":"Bolivya","s":[["GYU",[]]]},{"k":"BT","n":"Butan","s":[["EAGU",[]]]},{"k":"CD","n":"Kongo Demokratik Cum.","s":[["EAGU",[]]]},{"k":"CF","n":"Orta Afrika Cumhuriyeti","s":[["EAGU",[]]]},{"k":"CG","n":"Kongo","s":[["GYU",[]]]},{"k":"CH","n":"İsviçre","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"CK","n":"Cook Adaları","s":[["GYU",[]]]},{"k":"CL","n":"Şili","s":[["STA1",[]]]},{"k":"CN","n":"Çin","s":[]},{"k":"CV","n":"Cape Verde","s":[["GYU",[]]]},{"k":"CY","n":"Güney Kıbrıs","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"CZ","n":"Çekya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DE","n":"Almanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DJ","n":"Cibuti","s":[["EAGU",[]]]},{"k":"DK","n":"Danimarka","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EE","n":"Estonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EG","n":"Mısır","s":[["STA1",[]]]},{"k":"ER","n":"Eritre","s":[["EAGU",[]]]},{"k":"ES","n":"İspanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ET","n":"Etiyopya","s":[["EAGU",["520942"]]]},{"k":"FI","n":"Finlandiya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"FM","n":"Mikronezya","s":[["GYU",[]]]},{"k":"FO","n":"Faroe Adaları","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"FR","n":"Fransa","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GB","n":"Birleşik Krallık","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GE","n":"Gürcistan","s":[["GE",[]],["STA1",[]]]},{"k":"GM","n":"Gambiya","s":[["EAGU",[]]]},{"k":"GN","n":"Gine","s":[["EAGU",[]]]},{"k":"GQ","n":"Ekvatoryal Gine","s":[["EAGU",[]]]},{"k":"GR","n":"Yunanistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GW","n":"Gine-Bissau","s":[["EAGU",[]]]},{"k":"HR","n":"Hırvatistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"HT","n":"Haiti","s":[["EAGU",[]]]},{"k":"HU","n":"Macaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ID","n":"Endonezya","s":[["D8",[]]]},{"k":"IE","n":"İrlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"IL","n":"İsrail","s":[["STA1",[]]]},{"k":"IR","n":"İran","s":[["D8",[]],["IR",[]],["TPS_OIC",[]]]},{"k":"IS","n":"İzlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"IT","n":"İtalya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"JO","n":"Ürdün","s":[["TPS_OIC",[]]]},{"k":"KE","n":"Kenya","s":[["GYU",[]]]},{"k":"KG","n":"Kırgızistan","s":[["GYU",[]]]},{"k":"KH","n":"Kamboçya","s":[["EAGU",["42","61","62","63","64"]]]},{"k":"KI","n":"Kiribati","s":[["EAGU",[]]]},{"k":"KM","n":"Komor","s":[["EAGU",[]]]},{"k":"KR","n":"Güney Kore","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["KR",[]],["STA1",[]]]},{"k":"KW","n":"Kuveyt","s":[["TPS_OIC",[]]]},{"k":"LA","n":"Laos","s":[["EAGU",[]]]},{"k":"LI","n":"Lihtenştayn","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"LK","n":"Sri Lanka","s":[["GYU",["61","62","63"]]]},{"k":"LR","n":"Liberya","s":[["EAGU",[]]]},{"k":"LS","n":"Lesotho","s":[["EAGU",[]]]},{"k":"LT","n":"Litvanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LU","n":"Lüksemburg","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LV","n":"Letonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MA","n":"Fas","s":[["STA1",[]],["TPS_OIC",[]]]},{"k":"MD","n":"Moldova","s":[["STA1",[]]]},{"k":"ME","n":"Karadağ","s":[["STA1",[]]]},{"k":"MG","n":"Madagaskar","s":[["EAGU",[]]]},{"k":"MK","n":"Kuzey Makedonya","s":[["STA1",[]]]},{"k":"ML","n":"Mali","s":[["EAGU",[]]]},{"k":"MM","n":"Burma/Myanmar","s":[["EAGU",[]]]},{"k":"MN","n":"Moğolistan","s":[["EAGU",[]]]},{"k":"MR","n":"Moritanya","s":[["EAGU",[]]]},{"k":"MT","n":"Malta","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MU","n":"Morityus","s":[["STA1",[]]]},{"k":"MW","n":"Malavi","s":[["EAGU",[]]]},{"k":"MY","n":"Malezya","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["D8",[]],["MY",[]],["STA1",[]],["TPS_OIC",[]]]},{"k":"MZ","n":"Mozambik","s":[["EAGU",[]]]},{"k":"NE","n":"Nijer","s":[["EAGU",[]]]},{"k":"NG","n":"Nijerya","s":[["D8",[]],["GYU",[]]]},{"k":"NL","n":"Hollanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"NO","n":"Norveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"NP","n":"Nepal","s":[["EAGU",["550921","550922","550951"]]]},{"k":"NU","n":"Niue","s":[["GYU",[]]]},{"k":"OM","n":"Umman","s":[["TPS_OIC",[]]]},{"k":"PH","n":"Filipinler","s":[["GYU",[]]]},{"k":"PK","n":"Pakistan","s":[["D8",[]],["GYU",["42","43","50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"PL","n":"Polonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"PS","n":"Filistin","s":[["STA1",[]]]},{"k":"PT","n":"Portekiz","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"QA","n":"Katar","s":[["QA",[]],["TPS_OIC",[]]]},{"k":"RO","n":"Romanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"RS","n":"Sırbistan","s":[["STA1",[]]]},{"k":"RW","n":"Ruanda","s":[["EAGU",[]]]},{"k":"SA","n":"Suudi Arabistan","s":[["TPS_OIC",[]]]},{"k":"SB","n":"Solomon Adaları","s":[["EAGU",[]]]},{"k":"SD","n":"Sudan","s":[["EAGU",[]]]},{"k":"SE","n":"İsveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SG","n":"Singapur","s":[["SG",[]],["STA1",[]]]},{"k":"SI","n":"Slovenya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SK","n":"Slovakya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SL","n":"Sierra Leone","s":[["EAGU",[]]]},{"k":"SN","n":"Senegal","s":[["EAGU",[]]]},{"k":"SO","n":"Somali","s":[["EAGU",[]]]},{"k":"SS","n":"Güney Sudan","s":[["EAGU",[]]]},{"k":"ST","n":"Sao Tome ve Principe","s":[["EAGU",[]]]},{"k":"TD","n":"Çad","s":[["EAGU",[]]]},{"k":"TG","n":"Togo","s":[["EAGU",[]]]},{"k":"TJ","n":"Tacikistan","s":[["GYU",[]]]},{"k":"TL","n":"Timor-Leste","s":[["EAGU",[]]]},{"k":"TN","n":"Tunus","s":[["STA1",[]]]},{"k":"TV","n":"Tuvalu","s":[["EAGU",[]]]},{"k":"TZ","n":"Tanzanya","s":[["EAGU",[]]]},{"k":"UG","n":"Uganda","s":[["EAGU",[]]]},{"k":"UZ","n":"Özbekistan","s":[["GYU",[]]]},{"k":"VE","n":"Venezuela","s":[["STA1",[]],["VE",[]]]},{"k":"XK","n":"Kosova","s":[["STA1",[]],["XK",[]]]},{"k":"YE","n":"Yemen","s":[["EAGU",[]]]},{"k":"ZM","n":"Zambiya","s":[["EAGU",[]]]}],"s":{"AB+BA+EFTA+FO+GB":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık","AB+BA+EFTA+FO+GB+KR+MY":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık + Güney Kore + Malezya","AB+EFTA+FO+GB":"AB + EFTA + Faroe Adaları + Birleşik Krallık","AB+GB":"AB + Birleşik Krallık","AE":"Birleşik Arap Emirlikleri","BA":"Bosna-Hersek","BA+EFTA+FO":"Bosna-Hersek + EFTA + Faroe Adaları","D8":"D-8 (Mısır hariç)","DIGER":"Diğer Ülkeler (DÜ / sütun 7)","EAGU":"GTS: En Az Gelişmiş Ülkeler","EFTA+FO":"EFTA + Faroe Adaları","GE":"Gürcistan","GYU":"GTS: Gelişme Yolundaki Ülkeler","IR":"İran","KR":"Güney Kore","MY":"Malezya","OTDU":"GTS: Özel Teşvik Düzenlemesi Ülkeleri","QA":"Katar","SG":"Singapur","STA1":"Sütun 1: AB, EFTA ve STA ülkeleri","TPS_OIC":"TPS-OIC (İİT tercihli ticaret)","VE":"Venezuela","XK":"Kosova"}};
+const EXTRA=['ABD','Japonya','Tayvan','Hong Kong','Kanada','Avustralya','Hindistan','Vietnam','Tayland','Brezilya','Meksika','Arjantin','Rusya','Ukrayna','Azerbaycan','Kazakistan','Güney Afrika','Yeni Zelanda'];
+const FAREAST=['Çin','Japonya','Tayvan','Hong Kong','Güney Kore','Vietnam','Malezya','Singapur','Tayland','Endonezya','Kamboçya','Filipinler','Laos','Burma/Myanmar'];
+const ALLC=[...CDB.c.map(c=>c.n),...EXTRA].sort((a,b)=>a.localeCompare(b,'tr'));
+const lc=x=>x.toLocaleLowerCase('tr-TR');
+function origin(name){const n=lc(name.trim());if(!n)return null;
+  const al={'çin halk cumhuriyeti':'Çin','cin':'Çin','amerika':'ABD','amerika birleşik devletleri':'ABD','usa':'ABD','ingiltere':'Birleşik Krallık','kore':'Güney Kore','bae':'Birleşik Arap Emirlikleri','dubai':'Birleşik Arap Emirlikleri','çek cumhuriyeti':'Çekya','myanmar':'Burma/Myanmar','kıbrıs':'Güney Kıbrıs'};
+  const hit=ALLC.find(c=>lc(c)===n)||al[n]||(n.length>2&&ALLC.find(c=>lc(c).startsWith(n)));
+  const nm=hit||name.trim().replace(/^./,c=>c.toLocaleUpperCase('tr-TR'));
+  const db=CDB.c.find(c=>c.n===nm);
+  return{name:nm,known:!!hit,cols:db?db.s:[],far:FAREAST.includes(nm)}}
+/* Bir kod ve menşe için: genel oran ve varsa menşe ispatıyla tercihli oran (uygulanabilir sütunların en düşüğü) */
+function duty(r,o){const d=digits(r.c);let g=r.g,i=r.i,gc=null,ic=null;
+  for(const [col,ex] of o.cols){if(ex.some(h=>d.startsWith(h)))continue;const p=r.p&&r.p[col];if(!p)continue;
+    if(p[0]!=null&&p[0]<g){g=p[0];gc=col}if(p[1]!=null&&p[1]<i){i=p[1];ic=col}}
+  return{g,i,pref:gc||ic?true:false,col:CDB.s[gc||ic]||''}}
+let org=null;
+let ROWS=[],BY={},ready=false,failed=false,pending=null;
+/* Ürün adından koda: elle hazırlanmış adaylar (tarife dili günlük dilden farklı olduğu için) */
+const GUIDE=[
+ {k:['ceket','mont','anorak','rüzgarlık','ruzgarlik','yağmurluk','yagmurluk','kaban','parka','yelken ceket'],c:[
+   ['6210.20.00.00.00','Kaplı kumaştan erkek ceket','Su geçirmez, PU kaplı ya da membranlı'],
+   ['6210.30.00.00.00','Kaplı kumaştan kadın ya da unisex ceket','Önü sağdan sola kapanan ya da belirsiz kesim'],
+   ['6201.40.10.00.19','Kaplamasız sentetik erkek ceket','Yalnızca su itici apreli, 1 kg altı']]},
+ {k:['salopet','yelken pantolon'],c:[
+   ['6210.40.00.00.19','Kaplı kumaştan erkek salopet ya da pantolon','Su geçirmez, PU kaplı ya da membranlı'],
+   ['6210.50.00.00.19','Kaplı kumaştan kadın ya da unisex salopet','Önü sağdan sola kapanan ya da belirsiz kesim']]},
+ {k:['yelken','sailing'],c:[
+   ['6210.20.00.00.00','Yelken ceketi, erkek','Kaplı kumaştan, anorak tipi'],
+   ['6210.40.00.00.19','Yelken salopeti, erkek','Kaplı kumaştan alt giyim'],
+   ['6210.30.00.00.00','Yelken ceketi, kadın ya da unisex','Kaplı kumaştan']]}
+];
+const NOTE={'6210.20.00.00.00':'Tedarikçi bu ürüne 6210.40 yazabilir. Beyanda 6210.20 kullan.','6210.40.00.00.19':'Ceket bu koda girmez, ceket için 6210.20 kullanılır.'};
+const norm=s=>s.toLocaleLowerCase('tr-TR').replace(/\s+/g,' ').trim();
+const digits=s=>s.replace(/[.\s-]/g,'');
+const segs=t=>t.split(' › ');
+function title(t){let s=segs(t).map(x=>x.replace(/\s*\[[^\]]*\]\s*/g,'').trim()).filter(Boolean);let l=s[s.length-1];if(/^diğer/i.test(l)&&s.length>1)l=s[s.length-2].replace(/:$/,'')+', diğerleri';return l.length>70?l.slice(0,68)+'…':l}
+function path(t){const s=segs(t);const p=s.slice(0,-1).join(' › ');return p.length>110?p.slice(0,108)+'…':p}
+
+let cur=null,layer=null,lastFocus=null,touched=false;
+let saved=[],recent=[];
+try{saved=JSON.parse(localStorage.getItem('gmr2-saved')||'[]');recent=JSON.parse(localStorage.getItem('gmr2-recent')||'[]')}catch(e){}
+const store=()=>{try{localStorage.setItem('gmr2-saved',JSON.stringify(saved));localStorage.setItem('gmr2-recent',JSON.stringify(recent))}catch(e){}};
+
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  ROWS=d.filter(r=>typeof r.g==='number'&&typeof r.i==='number');ROWS.forEach(r=>{BY[r.c]=r;r.n=norm(r.t);r.d=digits(r.c)});
+  ready=true;$('dcount').textContent=fmt(ROWS.length)+' kod';if(pending){const p=pending;pending=null;ask(p)}
+}).catch(()=>{failed=true;$('msg').textContent='Veri yüklenemedi. Sayfayı yenileyip tekrar dene.'});
+
+function step(s){document.body.dataset.step=s;closeLayer();if(s==='sor'){drawChips();setTimeout(()=>$('q').focus(),50)}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+function drawChips(){
+  const list=recent.length?recent:['yelken ceketi','kulaklık','ayakkabı','6201.40'];
+  $('exlab').textContent=recent.length?'Son sorguların':'Örnek';
+  $('chips').innerHTML=list.slice(0,4).map(x=>`<button type="button" class="ex" data-q="${esc(x)}">${esc(x)}</button>`).join('');
+}
+function find(q){
+  const n=norm(q),d=digits(n);
+  if(/^\d{4,}$/.test(d))return ROWS.filter(r=>r.d.startsWith(d)).map(r=>[r.c,title(r.t),'']);
+  for(const g of GUIDE){if(g.k.some(k=>n.includes(k)))return g.c.filter(c=>BY[c[0]])}
+  let words=n.split(' ').filter(w=>w.length>1).map(w=>w.length>5?w.slice(0,w.length-2):w);
+  if(words.length>1){const known=words.filter(w=>ROWS.some(r=>r.n.includes(w)));if(known.length)words=known}
+  if(!words.length)return[];
+  const hit=[];
+  for(const r of ROWS){let ok=true,score=0;const sg=segs(r.t),last=norm(sg.length>1?sg.slice(1).join(' '):sg[0]),leaf=norm(sg[sg.length-1]);
+    for(const w of words){const i=r.n.indexOf(w);if(i<0){ok=false;break}score+=(leaf.includes(w)?0:last.includes(w)?8:40)+(i===0?0:4)}
+    if(ok)hit.push([score+r.n.length/40,r])}
+  hit.sort((a,b)=>a[0]-b[0]);
+  return hit.slice(0,60).map(x=>[x[1].c,title(x[1].t),''])
+}
+function ask(q){
+  q=q.trim();if(!q)return;
+  org=origin($('o').value);$('o').classList.toggle('bad',!org);
+  if(!org){$('msg').textContent='Nereden geleceğini de yaz, örneğin Çin, Almanya ya da Vietnam.';$('o').focus();return}
+  $('o').value=org.name;try{localStorage.setItem('gmr2-origin',org.name);localStorage.setItem('gmr2-city',$('city').value.trim())}catch(e){}
+  if(failed)return;
+  if(!ready){pending=q;$('msg').textContent='Veri yükleniyor…';return}
+  const c=find(q);$('msg').textContent='';
+  if(!c.length){$('msg').textContent='Eşleşen kod bulamadım. Ürünü tarife cetvelindeki adıyla yaz (örneğin "kulaklık", "spor ayakkabı") ya da GTİP kodunun ilk 4 hanesini gir.';return}
+  recent=[q,...recent.filter(x=>x!==q)].slice(0,4);store();
+  if(c.length===1)return show(c[0],q);
+  $('nq').textContent=q;$('no').textContent=org.name;
+  const draw=all=>{$('cands').innerHTML=(all?c:c.slice(0,3)).map((x,i)=>{const r=BY[x[0]];return `<button class="cand" data-i="${i}"><span class="ix cap"><span>${String(i+1).padStart(2,'0')} / ${String(c.length).padStart(2,'0')}</span>${i===0&&x[2]?'<em>En olası</em>':''}</span><b>${esc(x[1])}</b><span class="code">${x[0]} · GV %${pct(duty(r,org).g)} · İGV %${pct(duty(r,org).i)}</span><span class="why">${esc(x[2]||path(r.t))}</span><span class="arr"><svg><use href="#i-arr"/></svg></span></button>`}).join('');
+    $('more').hidden=all||c.length<=3;$('more').textContent='Diğer '+(c.length-3)+' kodu göster'};
+  draw(false);$('more').onclick=()=>draw(true);
+  $('cands').onclick=e=>{const b=e.target.closest('.cand');if(b)show(c[+b.dataset.i],q)};
+  step('netlestir');$('netlestir').scrollTop=0;
+}
+function show(c,q){
+  const r=BY[c[0]];if(!r){toast('Bu kod artık veride yok.');return}
+  const ch=+r.c.slice(0,2);
+  cur={code:r.c,name:c[1],def:r.t,q,r,ch,textile:ch>=50&&ch<=63,full:ch===62,kdv:ch>=50&&ch<=63?10:20};touched=false;
+  $('val').value=10000;$('vol').value=2;
+  $('rname').textContent=c[1];$('rcode').textContent=r.c;$('o2').value=org.name;
+  step('sonuc');const rc=$('receipt');rc.style.animation='none';rc.offsetWidth;rc.style.animation='';
+  $('sonuc').scrollTop=0;calc();
+}
+function model(){
+  const V=Math.max(1,parseFloat($('val').value)||0),m=Math.max(.1,parseFloat($('vol').value)||0),D=cur.d=duty(cur.r,org),G=D.g,I=D.i;
+  const one=(ocean,dk)=>{const fr=200+20*m+ocean*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins,gv=cif*G/100,igv=cif*I/100,dest=(450+150*m)*dk,tot=cif+gv+igv+dest;return{V,m,fr:fr+ins,gv,igv,dest,tot,mult:tot/V,kdv:tot*cur.kdv/100}};
+  const res=org.far?{lo:one(30,.8),mid:one(60,1),hi:one(70,1.3)}:{lo:one(30,.8),mid:one(75,1),hi:one(120,1.3)};if(D.pref){const gg=G,ii=I;res.nopref=(()=>{const fr=200+20*m+(org.far?60:75)*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins;return(cif*(1+cur.r.g/100+cur.r.i/100)+450+150*m)/V})()}return res
+}
+function warnings(){
+  const r=cur.r,w=[];
+  if(cur.d.pref)w.push(['r','İndirimli oran için menşe belgesi şart','vergiler']);
+  if(!org.known)w.push(['','Ülke listede yok, genel oran kullanıldı','vergiler']);
+  const CN=org.name==='Çin';
+  if(r.e)w.push(['r','Ek mali yükümlülük var, toplamda yok','vergiler']);
+  if(r.gk)w.push(['r','Gümrük vergisinde ek koşul var','vergiler']);
+  if(cur.full&&CN){w.push(['r','Kumaş beyanı kodu değiştirir','riskler'],['','TAREKS denetimi olabilir','sartlar'],['','Gözetim teyit edilmedi','sartlar'])}
+  else{if(cur.textile)w.push(['','Yalnızca yetkili gümrüklerden girer','sartlar']);
+    w.push(['','Özel şartlar bu kod için taranmadı','sartlar']);if(!cur.textile)w.push(['','KDV oranı doğrulanmadı','vergiler'])}
+  return w.slice(0,3)
+}
+function calc(){
+  if(!cur)return;const M=model(),{lo,mid,hi}=M,r=cur.r,D=cur.d;cur.mid=mid;cur.lo=lo;cur.hi=hi;
+  $('mult').innerHTML='<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
+  $('plain').innerHTML='100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir.';
+  $('range').textContent='Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
+  $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
+  $('hint').textContent=touched?'Navlun ve varış masrafları hâlâ piyasa tahmini.':'Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
+  const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
+  $('lines').innerHTML=L('Mal bedeli',fmt(mid.V),'none','')+L('Navlun, sigorta',fmt(lo.fr)+'–'+fmt(hi.fr),'est','Tahmini')+L('GV %'+pct(D.g),fmt(mid.gv),r.gs||r.gk?'est':'',D.g<r.g?'Belgeyle':r.gs||r.gk?'Teyit et':'Doğrulandı')+L('İGV %'+pct(D.i),fmt(mid.igv),r.is?'est':'',D.i<r.i?'Belgeyle':r.is?'Teyit et':'Doğrulandı')+L('Varış masrafı',fmt(lo.dest)+'–'+fmt(hi.dest),'est','Tahmini');
+  $('total').innerHTML='≈ '+fmt(mid.tot)+'<small>USD</small>';
+  $('kdv').textContent=cur.textile?'Gümrükte ayrıca yaklaşık '+fmt(mid.kdv)+' USD KDV (%10) ödenir. Mükellefsen indirirsin, bu yüzden toplamda yok.':'KDV toplamda yok. Bu kodun KDV oranı henüz doğrulanmadı. Genel oranla (%20) yaklaşık '+fmt(mid.kdv)+' USD eder, mükellefsen indirirsin.';
+  const w=warnings();cur.w=w;$('wn').textContent=w.length;
+  $('warns').innerHTML=w.map(x=>`<button class="rowbtn w ${x[0]}" data-layer="${x[2]}"><span class="wi" aria-hidden="true">!</span><span class="tx"><b>${x[1]}</b></span><svg class="chev"><use href="#i-chev"/></svg></button>`).join('');
+  $('t-vergi').textContent='GV %'+pct(D.g)+' · İGV %'+pct(D.i)+(cur.textile?' · KDV %10':'');
+  cur.detail=cur.full&&org.name==='Çin';$('t-sart').textContent=cur.detail?'6 belge · 2 kontrol':'4 belge · taranmadı';
+  $('t-risk').textContent=(cur.full?(NOTE[cur.code]?5:4):3)+' uyarı';
+  $('t-navlun').textContent=fmt(lo.fr)+' – '+fmt(hi.fr)+' USD';
+  const s=saved.some(x=>x.code===cur.code);$('save').setAttribute('aria-pressed',s);$('savelab').textContent=s?'Kayıtlı':'Kaydet';
+  if(layer==='navlun')openLayer('navlun',true);
+}
+['val','vol'].forEach(id=>$(id).addEventListener('input',()=>{touched=true;calc()}));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b||!b.dataset.step.includes(':'))return;const [id,d]=b.dataset.step.split(':');const el=$(id);el.value=Math.max(+el.min,Math.round(((parseFloat(el.value)||0)+ +d)*10)/10);touched=true;calc()});
+
+/* Katmanlar */
+const item=(h,st,cls,p,what)=>`<div class="item"><h3>${h}${st?`<span class="st ${cls}">${st}</span>`:''}</h3><p>${p}</p>${what?`<details><summary>Bu ne demek</summary><p>${what}</p></details>`:''}</div>`;
+const TAREKS_WHAT='TAREKS, Ticaret Bakanlığı\'nın ithalatta ürün güvenliği denetimini yürüttüğü sistemdir. Ürün grubuna göre belge kontrolü ya da numune testi yapılır.';
+const GOZ_WHAT='Gözetim, adet ya da kilo başına asgari bir kıymet eşiğidir. Beyan ettiğin fiyat eşiğin altındaysa vergi eşik değer üzerinden alınır.';
+const chk=a=>`<div class="item"><h3>Gereken belgeler</h3><ul class="chk">${a.map((x,i)=>`<li><label><input type="checkbox" id="b${i}"><span>${x}</span></label></li>`).join('')}</ul></div>`;
+const DOCS=['Ticari fatura, ürünler ayrı satırlarda','Çeki listesi','Konşimento','Menşe şahadetnamesi'];
+const LAYERS={
+ vergiler:()=>{const r=cur.r,D=cur.d;return['Vergiler',(D.pref?item(org.name+' için indirimli oran','Belge şart','warn','Fişteki oranlar '+esc(D.col)+' sütunundan. Bu oran yalnızca menşe ya da dolaşım belgesiyle (A.TR, EUR.1, Form A gibi) uygulanır. Belge yoksa genel oran alınır: GV %'+pct(r.g)+', İGV %'+pct(r.i)+'.'):'')+(!org.known?item('Ülke listede yok','Teyit et','est','"'+esc(org.name)+'" veritabanındaki ülke listesinde bulunamadı. Genel oran (Diğer Ülkeler) kullanıldı. Ülke adını kontrol et.'):'')+`<div class="item"><div class="kv num">${[['Gümrük vergisi, GV',D.g,r.gs||r.gk?'est':'',r.gs||r.gk?'Teyit et':'Doğrulandı'],['İlave gümrük vergisi, İGV',D.i,r.is?'est':'',r.is?'Teyit et':'Doğrulandı'],['KDV',cur.kdv,'est',cur.textile?'Teyit bekliyor':'Genel oran, doğrulanmadı']].map(x=>`<div class="ln"><span>${x[0]}</span><i></i><span class="big">%${pct(x[1])}</span><em class="st ${x[2]}" style="width:auto">${x[3]}</em></div>`).join('')}</div></div>`+
+   (r.gk?item('Gümrük vergisinde ek koşul','Dikkat','warn','Resmi tabloda bu kod için oran şöyle yazıyor: '+esc(r.gk)+'. Fişteki tutar yalnızca yüzde kısmını içerir.'):'')+
+   (r.e?item('Ek mali yükümlülük','Dikkat','warn','Bu kodda ek mali yükümlülük var: '+esc([r.e[0]&&(r.e[1]==='%'?'%'+r.e[0]:r.e[0]+' '+r.e[1]),r.e[2]].filter(Boolean).join(', '))+'. Fişteki toplama dahil değil, müşavirinle hesapla.'):'')+
+   item('Nasıl hesaplanır','','','GV ve İGV, CIF kıymet üzerinden alınır. CIF, mal bedeli ile Türkiye gümrüğüne kadarki navlun ve sigortanın toplamıdır. KDV matrahı CIF, GV, İGV ve varış masraflarının toplamıdır.')+
+   (cur.full&&org.name==='Çin'?item('Başka vergi var mı','Yok','','Bu kod için ek mali yükümlülük, damping ya da korunma önlemi yok. Çin\'e tekstil önlemi yalnızca kumaşta.'):item('Başka vergi var mı','Taranmadı','est','Damping, gözetim ve ÖTV bu kod için henüz işlenmedi. Varsa maliyeti ciddi biçimde değiştirir, müşavirine sor.'))+
+   item('Neden bu oran','','','Menşe ülke vergi sütununu belirler, yükleme limanı değil. '+(D.pref?org.name+' anlaşmalı ya da tercihli bir ülke, bu yüzden kendi sütunu uygulanır.':org.name+' için bu kodda daha düşük bir tercihli oran yok, resmi tablolardaki Diğer Ülkeler sütunu uygulanır.'))]},
+ sartlar:()=>['Şartlar ve belgeler',cur.detail?
+   item('TAREKS denetimi','Olabilir','est','Tekstilde ürün güvenliği için numune alınıp test edilebilir. Ardiye süresi uzayabilir.',TAREKS_WHAT)+
+   item('Gözetim','Teyit edilmedi','est','2026 tebliğ listesinde giyim için görülmedi. Müşavirine sor.',GOZ_WHAT)+
+   item('Yetkili gümrük','Teyit et','est','Tekstil eşyası yalnızca yetkili gümrük idarelerinden girer, örneğin Ambarlı, Mersin, İzmir.')+
+   chk([...DOCS.slice(0,3),'Menşe şahadetnamesi','Kumaş kompozisyonu ve kaplaması yazan proforma','Türkçe etiket ve bakım talimatı']):
+   item('Bu kod için özel şartlar','Taranmadı','est','TAREKS, gözetim, damping, izin ve belge şartları bu kod için henüz işlenmedi. Olmadığı anlamına gelmez. Sipariş vermeden önce müşavirine sor.')+
+   (cur.textile?item('Yetkili gümrük','Teyit et','est','Tekstil eşyası yalnızca yetkili gümrük idarelerinden girer, örneğin Ambarlı, Mersin, İzmir.'):'')+
+   item('TAREKS','Bilinmiyor','est','Ürün grubuna göre ürün güvenliği denetimi olabilir.',TAREKS_WHAT)+
+   item('Gözetim','Bilinmiyor','est','Asgari birim kıymet eşiği olabilir.',GOZ_WHAT)+chk(DOCS)],
+ riskler:()=>['Riskler',cur.full?(NOTE[cur.code]?item('Kod karışıklığı','Dikkat','warn',NOTE[cur.code]):'')+
+   item('Kumaş beyanı','Dikkat','warn','Faturada kumaş açık yazılsın, örneğin "100% nylon woven, PU coated". Laboratuvar sonucu beyanla uyuşmazsa kod ve vergi değişir, ceza doğar.')+
+   item('Kaplama görünür mü','Teyit bekliyor','est','Kaplama gözle görülmüyorsa ürün 62.10 yerine 62.01 ya da 62.03 koduna düşer. Vergi aynı kalır, kod değişir.')+
+   item('Erkek ya da kadın kesim','','','Önü soldan sağa kapanan erkek sayılır. Belirsiz unisex ürün kadın koduna gider.')+
+   item('Marka ve logo','Dikkat','warn','Üründe başka markanın logosu kalırsa gümrükte taklit diye el konabilir.'):
+   item('Doğru kod mu','Dikkat','warn','Vergi koda göre değişir. Tedarikçinin yazdığı kod Türkiye beyanında bağlayıcı değildir. Emin değilsen Bağlayıcı Tarife Bilgisi başvurusu yap ya da müşavirine sor.')+
+   item('Ürün tanımı ve belge','Dikkat','warn','Faturadaki ürün tanımı, malzeme ve miktar fiili malla uyuşmalı. Uyuşmazlıkta kod ve vergi değişir, ceza doğar.')+
+   item('Marka ve logo','Dikkat','warn','Üründe başka markanın logosu varsa gümrükte taklit diye el konabilir.')],
+ navlun:()=>{const {lo,mid,hi}=cur;const city=($('city').value||'').trim();const txt=`Merhaba,\n\n${org.name} çıkışlı, Türkiye varışlı parça yük navlunu için teklif rica ediyorum.\n\nÜrün: ${cur.name}\nGTİP: ${cur.code}\nYükleme: ${city?city+', ':''}${org.name} (EXW)\nVarış: İstanbul, Ambarlı\nHacim: yaklaşık ${fmt(mid.m,1)} m³\nMal bedeli: yaklaşık ${fmt(mid.V)} USD\n\nLütfen çıkış masrafları, navlun ve varış masraflarını (terminal, ordino, boşaltma) ayrı ayrı belirtin.\n\nTeşekkürler`;
+   return['Navlun',`<div class="item"><div class="kv num"><div class="ln"><span>Navlun, sigorta</span><i></i><b>${fmt(lo.fr)}–${fmt(hi.fr)} USD</b></div><div class="ln"><span>Varış masrafı</span><i></i><b>${fmt(lo.dest)}–${fmt(hi.dest)} USD</b></div></div><p><span class="st est" style="width:auto">İkisi de piyasa tahmini</span></p></div>`+
+   item('Varsayımlar','','',(org.far?'Uzak Doğu limanından Ambarlı\'ya deniz yolu parça yük. Navlun m³ başına 30 ile 70 USD.':org.name+' için ayrı navlun verisi yok. Geniş bir aralık kullanıldı: m³ başına 30 ile 120 USD. Gerçek fiyat için teklif al.')+' Çıkışta 200 USD ve m³ başına 20 USD. Varışta m³ başına 150 USD ve 450 USD sabit masraf. Parça yükte en büyük kalem çoğu zaman varış masraflarıdır.')+
+   `<div class="item"><h3>Gerçek fiyat al</h3><p>Aşağıdaki metni forwarder'ına gönder. Uygulama şimdilik kendisi gönderemiyor.</p><textarea id="rfq" aria-label="Teklif isteği metni">${esc(txt)}</textarea><button class="btn2" id="copyrfq">Metni kopyala</button></div>`]},
+ kaynaklar:()=>['Kaynaklar',`<div class="item"><p>GV ve İGV, Ticaret Bakanlığı'nın resmi dosyalarından okundu. Son doğrulama ${DATA_DATE}. Tutarlar USD.</p><ul class="links" style="margin-top:8px">
+   <li><a href="https://ticaret.gov.tr/ithalat/ithalat-mevzuati/ithalat-rejimi-karari-igv-karari-ve-ithalat-tebligleri/1-ithalat-rejimi-kararikarar-sayisi3350karar-metni-ve-tablolar-konsolide-edilmis-olup-gunceldir">İthalat Rejimi Kararı (GV)</a></li>
+   <li><a href="https://ticaret.gov.tr/ithalat/ithalat-mevzuati/ithalat-rejimi-karari-igv-karari-ve-ithalat-tebligleri/2-ithalatta-ilave-gumruk-vergisi-uygulanmasina-iliskin-karar-karar-sayisi-3351-karar-metni-ve-tablolar-konsolide-edilmis-olup-gunceldir">İGV Kararı</a></li>
+   <li><a href="https://ticaret.gov.tr/gumruk-islemleri/mevzuat/cumhurbaskanligi-karari-bkk">Türk Gümrük Tarife Cetveli 2026</a></li>
+   <li><a href="https://ticaret.gov.tr/ithalat/ithalat-mevzuati/ithalat-rejimi-karari-igv-karari-ve-ithalat-tebligleri/3-ithalat-tebligleri-2026-yili">İthalat Tebliğleri 2026 (gözetim)</a></li>
+   <li><a href="https://uygulamalar.gtb.gov.tr/BTBWeb">Bağlayıcı Tarife Bilgisi (kesin kod için)</a></li></ul></div>`+
+   item('Bu kodun resmi tanımı','','',esc(cur.def))],
+ kayitlilar:()=>['Kayıtlılar',saved.length?`<div class="saved">${saved.map((s,i)=>`<button data-saved="${i}"><span><b>${esc(s.name)}</b><span class="cap" style="color:var(--ink2);display:block;margin-top:6px">${s.code} · ${esc(s.o||'Çin')} · ${s.date}</span></span><span class="m num">×${fmt(s.mult,2)}</span></button>`).join('')}</div>`:'<div class="item"><p>Henüz kayıt yok. Bir sonucu saklamak için Kaydet\'e dokun. Kayıtlar yalnızca bu cihazda durur.</p></div>'],
+ hakkinda:()=>['Hakkında',item('Ne yapar','','','Bir ürünü Türkiye\'ye getirmenin fabrika fiyatının kaç katına geleceğini söyler ve dikkat etmen gerekenleri gösterir.')+
+   item('Kapsam','','','Bütün fasıllar, '+fmt(ROWS.length)+' GTİP kodu için gümrük vergisi ve ilave gümrük vergisi. Menşe ülkeye göre genel ve anlaşmalı oranlar resmi dosyalardan. Taşıma parça yük olarak hesaplanır. Özel şartlar ve riskler şimdilik yalnızca dokuma giyimde (fasıl 62) ayrıntılı.')+
+   item('Ne kadar güvenilir','','','GV ve İGV resmi dosyalardan doğrulandı. KDV, TAREKS, gözetim ve damping çoğu kod için henüz işlenmedi. Navlun ve varış masrafları piyasa tahminidir. Kesin kod ve tutar için müşavirine ya da Bağlayıcı Tarife Bilgisi başvurusuna güven.')]
+};
+function openLayer(name,keep){
+  if(!LAYERS[name])return;if(!cur&&!['kayitlilar','hakkinda'].includes(name))return;
+  const [t,h]=LAYERS[name]();$('ltitle').textContent=t;$('lkick').textContent=cur&&!['kayitlilar','hakkinda'].includes(name)?cur.code:'Gümrükçüm';$('lbody').innerHTML=h;
+  if(!keep){lastFocus=document.activeElement;$('lbody').scrollTop=0}
+  layer=name;document.body.classList.add('layer-open');if(!keep)$('lclose').focus();
+}
+function closeLayer(){if(!layer)return;layer=null;document.body.classList.remove('layer-open');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function copy(text,ok){(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>toast(ok),()=>toast('Kopyalanamadı. Metni elle seç.'))}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-layer],[data-act],[data-q],[data-saved],#copyrfq');if(!t)return;
+  if(t.id==='copyrfq')return copy($('rfq').value,'Teklif metni kopyalandı.');
+  if(t.dataset.saved){const s=saved[+t.dataset.saved];closeLayer();org=origin(s.o||'Çin');$('o').value=org.name;return show([s.code,s.name,''],s.q)}
+  if(t.dataset.q){$('q').value=t.dataset.q;return ask(t.dataset.q)}
+  if(t.dataset.act==='sor'){$('q').value='';$('msg').textContent='';return step('sor')}
+  if(t.dataset.layer)openLayer(t.dataset.layer);
+});
+$('ask').addEventListener('submit',e=>{e.preventDefault();ask($('q').value)});
+$('lclose').addEventListener('click',closeLayer);$('scrim').addEventListener('click',closeLayer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(layer)closeLayer();else if(document.body.dataset.step!=='sor')step('sor')}});
+$('save').addEventListener('click',()=>{const i=saved.findIndex(x=>x.code===cur.code);
+  if(i>=0){saved.splice(i,1);toast('Kayıt silindi.')}else{saved.unshift({code:cur.code,name:cur.name,q:cur.q,o:org.name,mult:cur.mid.mult,date:new Date().toLocaleDateString('tr-TR')});toast('Kaydedildi.')}store();calc()});
+$('share').addEventListener('click',()=>copy(`${cur.name} (${cur.code}), ${org.name} menşeli: fabrika fiyatının yaklaşık ×${fmt(cur.mid.mult,2)} katı. GV %${pct(cur.d.g)}, İGV %${pct(cur.d.i)}${cur.d.pref?' (menşe belgesiyle)':''}. Yaklaşık hesap.`,'Özet kopyalandı.'));
+$('ulkeler').innerHTML=ALLC.map(c=>`<option value="${c}">`).join('');
+try{$('o').value=localStorage.getItem('gmr2-origin')||'';$('city').value=localStorage.getItem('gmr2-city')||''}catch(e){}
+$('o2').addEventListener('change',()=>{const n=origin($('o2').value);if(!n){$('o2').value=org.name;return}org=n;$('o2').value=n.name;$('o').value=n.name;try{localStorage.setItem('gmr2-origin',n.name)}catch(e){}calc()});
+$('o2').addEventListener('focus',()=>$('o2').select());
+drawChips();$('q').focus();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

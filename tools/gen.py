@@ -27,14 +27,33 @@ for r in g:
     e=d.get('EMY',{}).get('DIGER')
     if e: rec['e']=[e['oran'],e['birim'],e['kosul']]
     out.append(rec)
+# Özel şartlar (damping, korunma, TAREKS, ihtisas gümrüğü...), ÖTV ve KDV: kod öneki + menşe ile eşlenir
+import datetime
+today=datetime.date.today().isoformat()
+Z=[];zi={}
+def z(t):
+    if t not in zi: zi[t]=len(Z);Z.append(t)
+    return zi[t]
+S=[]
+for x in rd('ozel_sart.csv'):
+    if x['dogrulama_durumu']=='eskimis' or (x['gecerlilik_bit'] and x['gecerlilik_bit']<today): continue
+    S.append([x['sart_turu'],x['gtip_onek'].replace('.',''),x['mense'],z(x['ozet']),x['durum'],
+              0 if x['dogrulama_durumu']=='dogrulandi' else 1,[h for h in x['haric_onekler'].split(',') if h]])
+O=[];K=[]
+for x in rd('vergi_orani.csv'):
+    if x['vergi_turu'] not in('OTV','KDV') or x['dogrulama_durumu']=='eskimis' or (x['gecerlilik_bit'] and x['gecerlilik_bit']<today): continue
+    row=[x['gtip'].replace('.',''),float(x['oran']) if x['oran']!='' else None,x['birim'],x['kosul'],0 if x['dogrulama_durumu']=='dogrulandi' else 1]
+    (O if x['vergi_turu']=='OTV' else K).append(row)
+rules=json.dumps({'s':S,'z':Z,'o':O,'k':K},ensure_ascii=False,separators=(',',':'))
 with open('data.json','w',encoding='utf-8') as f:
-    f.write('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n]')
+    f.write('{"rows":[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n],\n"rules":'+rules+'}')
 cols=collections.defaultdict(list)
 for x in rd('sutun_ulke.csv'):
     cols[x['ulke_kodu']].append([x['sutun_kodu'],[h for h in x['haric_onekler'].split(',') if h]])
 sut={x['sutun_kodu']:x['ad'] for x in rd('sutun.csv')}
 C=[{'k':x['ulke_kodu'],'n':x['ulke_adi'],'s':cols.get(x['ulke_kodu'],[])} for x in rd('ulke_grubu.csv')]
-json.dump({'c':C,'s':sut},open('countries.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+XC={'Brezilya':'BR','Hindistan':'IN','Japonya':'JP','Rusya':'RU','Tayland':'TH','Tayvan':'TW','ABD':'US','Vietnam':'VN'}  # sütunu olmayan ama önlemlerde geçen ülkeler
+json.dump({'c':C,'s':sut,'x':XC},open('countries.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print(len(out),os.path.getsize('data.json'),os.path.getsize('countries.json'))
 print(', '.join(x['n'] for x in C))
 print([x for x in C if x['k'] in('BD','VN','DE','CN','US')])

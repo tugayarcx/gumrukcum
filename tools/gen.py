@@ -40,18 +40,18 @@ for x in rd('ozel_sart.csv'):
     S.append([x['sart_turu'],x['gtip_onek'].replace('.',''),x['mense'],z(x['ozet']),x['durum'],
               0 if x['dogrulama_durumu']=='dogrulandi' else 1,[h for h in x['haric_onekler'].split(',') if h]])
 O=[];K=[]
-# GİB ÖTV listelerindeki eski (2022 öncesi) GTİP'lerin 2026 TGTC karşılıkları. Kaynak: HS 2022 değişikliği (8517.12 → 8517.13/14, 8525.80 → 8525.81-89, 8701.20 → 8701.21-29).
-# Veritabanı thread'i bunu kaynağında düzeltince bu tablo boşaltılabilir.
-ESKI={'851712000011':['851713000019'],'851712000012':['851714000012'],'851712000019':['851714000019'],
-      '852580':['85258'],'870120':['87012']}
-# Ek paylar (vergi dışı yasal kesintiler). Şimdilik yalnızca cep telefonu; ikincil kaynaktan, teyit bekliyor.
-# [önek, ad, oran %, matrah: 'cif' ya da 'cif+onceki', açıklama, durum(0 doğrulandı/1 teyit)]
-P=[['851713000019','Kültür ve Turizm Bakanlığı payı',1.2,'cif','Cep telefonlarında ithal bedelinin %1,2\'si (10701 sayılı CBK, 3 Ocak 2026\'dan beri).',1],
-   ['851714','Kültür ve Turizm Bakanlığı payı',1.2,'cif','Cep telefonlarında ithal bedelinin %1,2\'si (10701 sayılı CBK, 3 Ocak 2026\'dan beri).',1],
-   ['851713000019','TRT bandrolü',12,'cif+onceki','3093 sayılı Kanun: cep telefonlarında %12, ithal bedeli ile kültür payının toplamı üzerinden.',1],
-   ['851714','TRT bandrolü',12,'cif+onceki','3093 sayılı Kanun: cep telefonlarında %12, ithal bedeli ile kültür payının toplamı üzerinden.',1]]
-# Ek payı olabileceği bilinen ama oranı işlenmemiş ürünler: fişte "eksik" uyarısı çıkar
-PX=[['8471','TRT bandrolü olabilir'],['8528','TRT bandrolü olabilir'],['8519','TRT bandrolü olabilir'],['8521','TRT bandrolü olabilir'],['8525','TRT bandrolü olabilir'],['8527','TRT bandrolü olabilir'],['851762','TRT bandrolü olabilir'],['851713000011','TRT bandrolü ve ÖTV olabilir']]
+ESKI={}   # eski ÖTV kodları artık veritabanında (otv_yukle.py ESKI_YENI) eşleniyor
+# Ek paylar (TRT bandrolü, kültür payı): veri/ek_pay.csv. Matrah: k = gümrük kıymeti, t = KDV matrahı ÖTV hariç (CIF+GV+İGV+önceki paylar)
+P=[]
+if os.path.exists(V+'ek_pay.csv'):
+    for x in rd('ek_pay.csv'):
+        if x['dogrulama_durumu']=='eskimis' or (x.get('gecerlilik_bit') and x['gecerlilik_bit']<today): continue
+        kind='k' if x['pay_turu']=='KULTUR_PAYI' else 't'
+        P.append([x['gtip_onek'].replace('.',''),'Kültür ve Turizm Bakanlığı payı' if kind=='k' else 'TRT bandrolü',float(x['oran']),kind,
+                  (x['ad']+'. ' if x['ad'] else '')+(x['kosul']+' ' if x['kosul'] else '')+('Matrah gümrük kıymeti.' if kind=='k' else 'Matrah, ÖTV hariç KDV matrahı.'),0 if x['dogrulama_durumu']=='dogrulandi' else 1,
+                  [h.replace('.','') for h in x['haric_onekler'].split(',') if h.strip()]])
+    P.sort(key=lambda x:x[3]!='k')   # kültür payı önce: TRT matrahına girer
+PX=[]
 for x in rd('vergi_orani.csv'):
     if x['vergi_turu'] not in('OTV','KDV') or x['dogrulama_durumu']=='eskimis' or (x['gecerlilik_bit'] and x['gecerlilik_bit']<today): continue
     row=[x['gtip'].replace('.',''),float(x['oran']) if x['oran']!='' else None,x['birim'],x['kosul'],0 if x['dogrulama_durumu']=='dogrulandi' else 1]

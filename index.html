@@ -317,6 +317,29 @@ textarea{width:100%;min-height:190px;margin-top:10px;font:500 .8rem/1.55 var(--c
 .toast{position:fixed;z-index:9;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:#151A33;color:#fff;padding:12px 18px;border-radius:99px;font:700 .84rem var(--body);opacity:0;transition:.3s var(--ease);pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.field .sel,.field .tx1{width:100%;min-width:0;border:0;background:transparent;font:800 1rem/1.2 var(--display);color:var(--ink);outline:none;padding:6px 0;-webkit-appearance:none;appearance:none}
+.field .sel{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%234F5BFF' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") right center/18px no-repeat;padding-right:22px;cursor:pointer}
+.field #o2.tx1{text-align:left;padding:6px 0}
+.field .tx1::placeholder{color:var(--ink3);font-weight:600}
+.navbox{margin-top:12px;padding:14px;background:#fff;border-radius:var(--r2);box-shadow:var(--shadow2)}
+.navbox .nh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.navbox .nh b{font:800 .98rem var(--display)}.navbox .nh span{font:600 .74rem var(--body);color:var(--ink3);text-align:right}
+.nopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.nopt{position:relative;text-align:left;border:0;border-radius:16px;padding:12px 12px 11px;background:#F6F7FE;color:var(--ink);display:grid;gap:4px;cursor:pointer;transition:transform .25s var(--spring),box-shadow .2s,background .2s}
+.nopt:hover{transform:translateY(-2px)}.nopt:active{transform:scale(.96)}
+.nopt b{font:800 .84rem/1.2 var(--display)}.nopt span{font:600 .72rem var(--body);color:var(--ink2)}
+.nopt strong{font:800 1.02rem var(--display);letter-spacing:-.02em;margin-top:2px}
+.nopt em{font:700 .62rem var(--body);font-style:normal;display:flex;gap:4px;flex-wrap:wrap}
+.nopt em i{font-style:normal;padding:3px 7px;border-radius:99px;background:#fff;color:var(--accent)}
+.nopt em i.w{color:#B3202F}.nopt em i.e{color:#9A6400}
+.nopt.on{background:linear-gradient(135deg,#4F5BFF,#6E8BFF);color:#fff;box-shadow:0 12px 26px -14px rgba(79,91,255,.9)}
+.nopt.on span{color:rgba(255,255,255,.85)}.nopt.on em i{background:rgba(255,255,255,.2);color:#fff}
+.nopt.off{opacity:.55}
+.trh{color:var(--ink2)}.trh b{color:var(--ink)}
+.navl .opt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:#F6F7FE;border-radius:var(--r2);padding:14px 16px;margin-top:10px;cursor:pointer;color:var(--ink)}
+.navl .opt.on{box-shadow:inset 0 0 0 2px var(--accent);background:#fff}
+.navl .opt b{font:800 .95rem var(--display)}.navl .opt small{display:block;font:600 .78rem/1.45 var(--body);color:var(--ink2);margin-top:4px}
+.navl .opt .p{text-align:right;white-space:nowrap;font:800 1rem var(--display)}.navl .opt .p small{font-weight:600}
 </style>
 </head>
 <body data-step="sor">
@@ -399,8 +422,14 @@ textarea{width:100%;min-height:190px;margin-top:10px;font:500 .8rem/1.55 var(--c
         <div class="fields">
           <div class="field"><label class="cap" for="val">Mal bedeli, USD</label><div class="stepper"><button type="button" data-step="val:-1000" aria-label="Bedeli azalt">−</button><input id="val" type="number" inputmode="decimal" min="1" step="100" value="10000"><button type="button" data-step="val:1000" aria-label="Bedeli artır">+</button></div></div>
           <div class="field"><label class="cap" for="vol">Hacim, m³</label><div class="stepper"><button type="button" data-step="vol:-0.5" aria-label="Hacmi azalt">−</button><input id="vol" type="number" inputmode="decimal" min="0.1" step="0.1" value="2"><button type="button" data-step="vol:0.5" aria-label="Hacmi artır">+</button></div></div>
-          <div class="field wide"><label class="cap" for="o2">Menşe ülke</label><input id="o2" list="ulkeler" autocomplete="off" aria-label="Menşe ülke"></div>
-          <div class="field wide"><span class="cap" style="color:var(--ink2)">Taşıma</span><span class="cap" id="mode">Parça yük</span></div>
+          <div class="field"><label class="cap" for="kg">Ağırlık, kg</label><div class="stepper"><button type="button" data-step="kg:-50" aria-label="Ağırlığı azalt">−</button><input id="kg" type="number" inputmode="decimal" min="0" step="10" value="300"><button type="button" data-step="kg:50" aria-label="Ağırlığı artır">+</button></div></div>
+          <div class="field"><label class="cap" for="teslim">Teslim şekli</label><select id="teslim" class="sel"><option value="EXW">EXW · fabrikada</option><option value="FOB">FOB · limanda</option><option value="CFR">CFR · navlun dahil</option><option value="CIF">CIF · navlun, sigorta dahil</option></select></div>
+          <div class="field"><label class="cap" for="o2">Menşe ülke</label><input id="o2" class="tx1" list="ulkeler" autocomplete="off" aria-label="Menşe ülke"></div>
+          <div class="field"><label class="cap" for="city2">Şehir ya da liman</label><input id="city2" class="tx1" autocomplete="off" placeholder="Bilmiyorum"></div>
+        </div>
+        <div class="navbox">
+          <div class="nh"><b>Nasıl gelsin</b><span id="mode"></span></div>
+          <div class="nopts" id="nopts"></div>
         </div>
         <p class="hintrow" id="hint"></p>
       </div>
@@ -441,7 +470,7 @@ const pct=n=>fmt(n,Number.isInteger(n)?0:1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DATA_DATE='15.12.2026';
 /* Menşe: veritabanındaki ülke → tercihli sütun eşlemesi. Sütunu olmayan ülkeye Diğer Ülkeler oranı uygulanır. */
-const CDB={"c":[{"k":"AE","n":"Birleşik Arap Emirlikleri","s":[["AE",[]],["TPS_OIC",[]]]},{"k":"AF","n":"Afganistan","s":[["EAGU",[]]]},{"k":"AL","n":"Arnavutluk","s":[["STA1",[]]]},{"k":"AO","n":"Angola","s":[["EAGU",[]]]},{"k":"AT","n":"Avusturya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BA","n":"Bosna-Hersek","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["BA",[]],["BA+EFTA+FO",[]],["STA1",[]]]},{"k":"BD","n":"Bangladeş","s":[["D8",[]],["EAGU",["50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"BE","n":"Belçika","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BF","n":"Burkina Faso","s":[["EAGU",[]]]},{"k":"BG","n":"Bulgaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BH","n":"Bahreyn","s":[["TPS_OIC",[]]]},{"k":"BI","n":"Burundi","s":[["EAGU",[]]]},{"k":"BJ","n":"Benin","s":[["EAGU",[]]]},{"k":"BO","n":"Bolivya","s":[["GYU",[]]]},{"k":"BT","n":"Butan","s":[["EAGU",[]]]},{"k":"CD","n":"Kongo Demokratik Cum.","s":[["EAGU",[]]]},{"k":"CF","n":"Orta Afrika Cumhuriyeti","s":[["EAGU",[]]]},{"k":"CG","n":"Kongo","s":[["GYU",[]]]},{"k":"CH","n":"İsviçre","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"CK","n":"Cook Adaları","s":[["GYU",[]]]},{"k":"CL","n":"Şili","s":[["STA1",[]]]},{"k":"CN","n":"Çin","s":[]},{"k":"CV","n":"Cape Verde","s":[["GYU",[]]]},{"k":"CY","n":"Güney Kıbrıs","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"CZ","n":"Çekya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DE","n":"Almanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DJ","n":"Cibuti","s":[["EAGU",[]]]},{"k":"DK","n":"Danimarka","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EE","n":"Estonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EG","n":"Mısır","s":[["STA1",[]]]},{"k":"ER","n":"Eritre","s":[["EAGU",[]]]},{"k":"ES","n":"İspanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ET","n":"Etiyopya","s":[["EAGU",["520942"]]]},{"k":"FI","n":"Finlandiya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"FM","n":"Mikronezya","s":[["GYU",[]]]},{"k":"FO","n":"Faroe Adaları","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"FR","n":"Fransa","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GB","n":"Birleşik Krallık","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GE","n":"Gürcistan","s":[["GE",[]],["STA1",[]]]},{"k":"GM","n":"Gambiya","s":[["EAGU",[]]]},{"k":"GN","n":"Gine","s":[["EAGU",[]]]},{"k":"GQ","n":"Ekvatoryal Gine","s":[["EAGU",[]]]},{"k":"GR","n":"Yunanistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GW","n":"Gine-Bissau","s":[["EAGU",[]]]},{"k":"HR","n":"Hırvatistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"HT","n":"Haiti","s":[["EAGU",[]]]},{"k":"HU","n":"Macaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ID","n":"Endonezya","s":[["D8",[]]]},{"k":"IE","n":"İrlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"IL","n":"İsrail","s":[["STA1",[]]]},{"k":"IR","n":"İran","s":[["D8",[]],["IR",[]],["TPS_OIC",[]]]},{"k":"IS","n":"İzlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"IT","n":"İtalya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"JO","n":"Ürdün","s":[["TPS_OIC",[]]]},{"k":"KE","n":"Kenya","s":[["GYU",[]]]},{"k":"KG","n":"Kırgızistan","s":[["GYU",[]]]},{"k":"KH","n":"Kamboçya","s":[["EAGU",["42","61","62","63","64"]]]},{"k":"KI","n":"Kiribati","s":[["EAGU",[]]]},{"k":"KM","n":"Komor","s":[["EAGU",[]]]},{"k":"KR","n":"Güney Kore","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["KR",[]],["STA1",[]]]},{"k":"KW","n":"Kuveyt","s":[["TPS_OIC",[]]]},{"k":"LA","n":"Laos","s":[["EAGU",[]]]},{"k":"LI","n":"Lihtenştayn","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"LK","n":"Sri Lanka","s":[["GYU",["61","62","63"]]]},{"k":"LR","n":"Liberya","s":[["EAGU",[]]]},{"k":"LS","n":"Lesotho","s":[["EAGU",[]]]},{"k":"LT","n":"Litvanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LU","n":"Lüksemburg","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LV","n":"Letonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MA","n":"Fas","s":[["STA1",[]],["TPS_OIC",[]]]},{"k":"MD","n":"Moldova","s":[["STA1",[]]]},{"k":"ME","n":"Karadağ","s":[["STA1",[]]]},{"k":"MG","n":"Madagaskar","s":[["EAGU",[]]]},{"k":"MK","n":"Kuzey Makedonya","s":[["STA1",[]]]},{"k":"ML","n":"Mali","s":[["EAGU",[]]]},{"k":"MM","n":"Burma/Myanmar","s":[["EAGU",[]]]},{"k":"MN","n":"Moğolistan","s":[["EAGU",[]]]},{"k":"MR","n":"Moritanya","s":[["EAGU",[]]]},{"k":"MT","n":"Malta","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MU","n":"Morityus","s":[["STA1",[]]]},{"k":"MW","n":"Malavi","s":[["EAGU",[]]]},{"k":"MY","n":"Malezya","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["D8",[]],["MY",[]],["STA1",[]],["TPS_OIC",[]]]},{"k":"MZ","n":"Mozambik","s":[["EAGU",[]]]},{"k":"NE","n":"Nijer","s":[["EAGU",[]]]},{"k":"NG","n":"Nijerya","s":[["D8",[]],["GYU",[]]]},{"k":"NL","n":"Hollanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"NO","n":"Norveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"NP","n":"Nepal","s":[["EAGU",["550921","550922","550951"]]]},{"k":"NU","n":"Niue","s":[["GYU",[]]]},{"k":"OM","n":"Umman","s":[["TPS_OIC",[]]]},{"k":"PH","n":"Filipinler","s":[["GYU",[]]]},{"k":"PK","n":"Pakistan","s":[["D8",[]],["GYU",["42","43","50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"PL","n":"Polonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"PS","n":"Filistin","s":[["STA1",[]]]},{"k":"PT","n":"Portekiz","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"QA","n":"Katar","s":[["QA",[]],["TPS_OIC",[]]]},{"k":"RO","n":"Romanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"RS","n":"Sırbistan","s":[["STA1",[]]]},{"k":"RW","n":"Ruanda","s":[["EAGU",[]]]},{"k":"SA","n":"Suudi Arabistan","s":[["TPS_OIC",[]]]},{"k":"SB","n":"Solomon Adaları","s":[["EAGU",[]]]},{"k":"SD","n":"Sudan","s":[["EAGU",[]]]},{"k":"SE","n":"İsveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SG","n":"Singapur","s":[["SG",[]],["STA1",[]]]},{"k":"SI","n":"Slovenya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SK","n":"Slovakya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SL","n":"Sierra Leone","s":[["EAGU",[]]]},{"k":"SN","n":"Senegal","s":[["EAGU",[]]]},{"k":"SO","n":"Somali","s":[["EAGU",[]]]},{"k":"SS","n":"Güney Sudan","s":[["EAGU",[]]]},{"k":"ST","n":"Sao Tome ve Principe","s":[["EAGU",[]]]},{"k":"TD","n":"Çad","s":[["EAGU",[]]]},{"k":"TG","n":"Togo","s":[["EAGU",[]]]},{"k":"TJ","n":"Tacikistan","s":[["GYU",[]]]},{"k":"TL","n":"Timor-Leste","s":[["EAGU",[]]]},{"k":"TN","n":"Tunus","s":[["STA1",[]]]},{"k":"TV","n":"Tuvalu","s":[["EAGU",[]]]},{"k":"TZ","n":"Tanzanya","s":[["EAGU",[]]]},{"k":"UG","n":"Uganda","s":[["EAGU",[]]]},{"k":"UZ","n":"Özbekistan","s":[["GYU",[]]]},{"k":"VE","n":"Venezuela","s":[["STA1",[]],["VE",[]]]},{"k":"XK","n":"Kosova","s":[["STA1",[]],["XK",[]]]},{"k":"YE","n":"Yemen","s":[["EAGU",[]]]},{"k":"ZM","n":"Zambiya","s":[["EAGU",[]]]}],"s":{"AB+BA+EFTA+FO+GB":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık","AB+BA+EFTA+FO+GB+KR+MY":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık + Güney Kore + Malezya","AB+EFTA+FO+GB":"AB + EFTA + Faroe Adaları + Birleşik Krallık","AB+GB":"AB + Birleşik Krallık","AE":"Birleşik Arap Emirlikleri","BA":"Bosna-Hersek","BA+EFTA+FO":"Bosna-Hersek + EFTA + Faroe Adaları","D8":"D-8 (Mısır hariç)","DIGER":"Diğer Ülkeler (DÜ / sütun 7)","EAGU":"GTS: En Az Gelişmiş Ülkeler","EFTA+FO":"EFTA + Faroe Adaları","GE":"Gürcistan","GYU":"GTS: Gelişme Yolundaki Ülkeler","IR":"İran","KR":"Güney Kore","MY":"Malezya","OTDU":"GTS: Özel Teşvik Düzenlemesi Ülkeleri","QA":"Katar","SG":"Singapur","STA1":"Sütun 1: AB, EFTA ve STA ülkeleri","TPS_OIC":"TPS-OIC (İİT tercihli ticaret)","VE":"Venezuela","XK":"Kosova"},"x":{"Brezilya":"BR","Hindistan":"IN","Japonya":"JP","Rusya":"RU","Tayland":"TH","Tayvan":"TW","ABD":"US","Vietnam":"VN"}};
+const CDB={"c":[{"k":"AE","n":"Birleşik Arap Emirlikleri","s":[["AE",[]],["TPS_OIC",[]]]},{"k":"AF","n":"Afganistan","s":[["EAGU",[]]]},{"k":"AL","n":"Arnavutluk","s":[["STA1",[]]]},{"k":"AO","n":"Angola","s":[["EAGU",[]]]},{"k":"AT","n":"Avusturya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BA","n":"Bosna-Hersek","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["BA",[]],["BA+EFTA+FO",[]],["STA1",[]]]},{"k":"BD","n":"Bangladeş","s":[["D8",[]],["EAGU",["50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"BE","n":"Belçika","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BF","n":"Burkina Faso","s":[["EAGU",[]]]},{"k":"BG","n":"Bulgaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"BH","n":"Bahreyn","s":[["TPS_OIC",[]]]},{"k":"BI","n":"Burundi","s":[["EAGU",[]]]},{"k":"BJ","n":"Benin","s":[["EAGU",[]]]},{"k":"BO","n":"Bolivya","s":[["GYU",[]]]},{"k":"BT","n":"Butan","s":[["EAGU",[]]]},{"k":"CD","n":"Kongo Demokratik Cum.","s":[["EAGU",[]]]},{"k":"CF","n":"Orta Afrika Cumhuriyeti","s":[["EAGU",[]]]},{"k":"CG","n":"Kongo","s":[["GYU",[]]]},{"k":"CH","n":"İsviçre","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"CK","n":"Cook Adaları","s":[["GYU",[]]]},{"k":"CL","n":"Şili","s":[["STA1",[]]]},{"k":"CN","n":"Çin","s":[]},{"k":"CV","n":"Cape Verde","s":[["GYU",[]]]},{"k":"CY","n":"Güney Kıbrıs","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"CZ","n":"Çekya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DE","n":"Almanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"DJ","n":"Cibuti","s":[["EAGU",[]]]},{"k":"DK","n":"Danimarka","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EE","n":"Estonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"EG","n":"Mısır","s":[["STA1",[]]]},{"k":"ER","n":"Eritre","s":[["EAGU",[]]]},{"k":"ES","n":"İspanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ET","n":"Etiyopya","s":[["EAGU",["520942"]]]},{"k":"FI","n":"Finlandiya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"FM","n":"Mikronezya","s":[["GYU",[]]]},{"k":"FO","n":"Faroe Adaları","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"FR","n":"Fransa","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GB","n":"Birleşik Krallık","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GE","n":"Gürcistan","s":[["GE",[]],["STA1",[]]]},{"k":"GM","n":"Gambiya","s":[["EAGU",[]]]},{"k":"GN","n":"Gine","s":[["EAGU",[]]]},{"k":"GQ","n":"Ekvatoryal Gine","s":[["EAGU",[]]]},{"k":"GR","n":"Yunanistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"GW","n":"Gine-Bissau","s":[["EAGU",[]]]},{"k":"HR","n":"Hırvatistan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"HT","n":"Haiti","s":[["EAGU",[]]]},{"k":"HU","n":"Macaristan","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"ID","n":"Endonezya","s":[["D8",[]]]},{"k":"IE","n":"İrlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"IL","n":"İsrail","s":[["STA1",[]]]},{"k":"IR","n":"İran","s":[["D8",[]],["IR",[]],["TPS_OIC",[]]]},{"k":"IS","n":"İzlanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"IT","n":"İtalya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"JO","n":"Ürdün","s":[["TPS_OIC",[]]]},{"k":"KE","n":"Kenya","s":[["GYU",[]]]},{"k":"KG","n":"Kırgızistan","s":[["GYU",[]]]},{"k":"KH","n":"Kamboçya","s":[["EAGU",["42","61","62","63","64"]]]},{"k":"KI","n":"Kiribati","s":[["EAGU",[]]]},{"k":"KM","n":"Komor","s":[["EAGU",[]]]},{"k":"KR","n":"Güney Kore","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["KR",[]],["STA1",[]]]},{"k":"KW","n":"Kuveyt","s":[["TPS_OIC",[]]]},{"k":"LA","n":"Laos","s":[["EAGU",[]]]},{"k":"LI","n":"Lihtenştayn","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"LK","n":"Sri Lanka","s":[["GYU",["61","62","63"]]]},{"k":"LR","n":"Liberya","s":[["EAGU",[]]]},{"k":"LS","n":"Lesotho","s":[["EAGU",[]]]},{"k":"LT","n":"Litvanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LU","n":"Lüksemburg","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"LV","n":"Letonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MA","n":"Fas","s":[["STA1",[]],["TPS_OIC",[]]]},{"k":"MD","n":"Moldova","s":[["STA1",[]]]},{"k":"ME","n":"Karadağ","s":[["STA1",[]]]},{"k":"MG","n":"Madagaskar","s":[["EAGU",[]]]},{"k":"MK","n":"Kuzey Makedonya","s":[["STA1",[]]]},{"k":"ML","n":"Mali","s":[["EAGU",[]]]},{"k":"MM","n":"Burma/Myanmar","s":[["EAGU",[]]]},{"k":"MN","n":"Moğolistan","s":[["EAGU",[]]]},{"k":"MR","n":"Moritanya","s":[["EAGU",[]]]},{"k":"MT","n":"Malta","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"MU","n":"Morityus","s":[["STA1",[]]]},{"k":"MW","n":"Malavi","s":[["EAGU",[]]]},{"k":"MY","n":"Malezya","s":[["AB+BA+EFTA+FO+GB+KR+MY",[]],["D8",[]],["MY",[]],["STA1",[]],["TPS_OIC",[]]]},{"k":"MZ","n":"Mozambik","s":[["EAGU",[]]]},{"k":"NE","n":"Nijer","s":[["EAGU",[]]]},{"k":"NG","n":"Nijerya","s":[["D8",[]],["GYU",[]]]},{"k":"NL","n":"Hollanda","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"NO","n":"Norveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["BA+EFTA+FO",[]],["EFTA+FO",[]],["STA1",[]]]},{"k":"NP","n":"Nepal","s":[["EAGU",["550921","550922","550951"]]]},{"k":"NU","n":"Niue","s":[["GYU",[]]]},{"k":"OM","n":"Umman","s":[["TPS_OIC",[]]]},{"k":"PH","n":"Filipinler","s":[["GYU",[]]]},{"k":"PK","n":"Pakistan","s":[["D8",[]],["GYU",["42","43","50","51","52","53","54","55","56","57","58","59","60","61","62","63"]],["TPS_OIC",[]]]},{"k":"PL","n":"Polonya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"PS","n":"Filistin","s":[["STA1",[]]]},{"k":"PT","n":"Portekiz","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"QA","n":"Katar","s":[["QA",[]],["TPS_OIC",[]]]},{"k":"RO","n":"Romanya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"RS","n":"Sırbistan","s":[["STA1",[]]]},{"k":"RW","n":"Ruanda","s":[["EAGU",[]]]},{"k":"SA","n":"Suudi Arabistan","s":[["TPS_OIC",[]]]},{"k":"SB","n":"Solomon Adaları","s":[["EAGU",[]]]},{"k":"SD","n":"Sudan","s":[["EAGU",[]]]},{"k":"SE","n":"İsveç","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SG","n":"Singapur","s":[["SG",[]],["STA1",[]]]},{"k":"SI","n":"Slovenya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SK","n":"Slovakya","s":[["AB+BA+EFTA+FO+GB",[]],["AB+BA+EFTA+FO+GB+KR+MY",[]],["AB+EFTA+FO+GB",[]],["AB+GB",[]],["STA1",[]]]},{"k":"SL","n":"Sierra Leone","s":[["EAGU",[]]]},{"k":"SN","n":"Senegal","s":[["EAGU",[]]]},{"k":"SO","n":"Somali","s":[["EAGU",[]]]},{"k":"SS","n":"Güney Sudan","s":[["EAGU",[]]]},{"k":"ST","n":"Sao Tome ve Principe","s":[["EAGU",[]]]},{"k":"TD","n":"Çad","s":[["EAGU",[]]]},{"k":"TG","n":"Togo","s":[["EAGU",[]]]},{"k":"TJ","n":"Tacikistan","s":[["GYU",[]]]},{"k":"TL","n":"Timor-Leste","s":[["EAGU",[]]]},{"k":"TN","n":"Tunus","s":[["STA1",[]]]},{"k":"TV","n":"Tuvalu","s":[["EAGU",[]]]},{"k":"TZ","n":"Tanzanya","s":[["EAGU",[]]]},{"k":"UG","n":"Uganda","s":[["EAGU",[]]]},{"k":"UZ","n":"Özbekistan","s":[["GYU",[]]]},{"k":"VE","n":"Venezuela","s":[["STA1",[]],["VE",[]]]},{"k":"XK","n":"Kosova","s":[["STA1",[]],["XK",[]]]},{"k":"YE","n":"Yemen","s":[["EAGU",[]]]},{"k":"ZM","n":"Zambiya","s":[["EAGU",[]]]}],"s":{"AB+BA+EFTA+FO+GB":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık","AB+BA+EFTA+FO+GB+KR+MY":"AB + Bosna-Hersek + EFTA + Faroe Adaları + Birleşik Krallık + Güney Kore + Malezya","AB+EFTA+FO+GB":"AB + EFTA + Faroe Adaları + Birleşik Krallık","AB+GB":"AB + Birleşik Krallık","AE":"Birleşik Arap Emirlikleri","BA":"Bosna-Hersek","BA+EFTA+FO":"Bosna-Hersek + EFTA + Faroe Adaları","D8":"D-8 (Mısır hariç)","DIGER":"Diğer Ülkeler (DÜ / sütun 7)","EAGU":"GTS: En Az Gelişmiş Ülkeler","EFTA+FO":"EFTA + Faroe Adaları","GE":"Gürcistan","GYU":"GTS: Gelişme Yolundaki Ülkeler","IR":"İran","KR":"Güney Kore","MY":"Malezya","OTDU":"GTS: Özel Teşvik Düzenlemesi Ülkeleri","QA":"Katar","SG":"Singapur","STA1":"Sütun 1: AB, EFTA ve STA ülkeleri","TPS_OIC":"TPS-OIC (İİT tercihli ticaret)","VE":"Venezuela","XK":"Kosova"},"x":{"Brezilya":"BR","Hindistan":"IN","Japonya":"JP","Rusya":"RU","Tayland":"TH","Tayvan":"TW","ABD":"US","Vietnam":"VN","Hong Kong":"HK","Kanada":"CA","Avustralya":"AU","Meksika":"MX","Arjantin":"AR","Ukrayna":"UA","Azerbaycan":"AZ","Kazakistan":"KZ","Güney Afrika":"ZA","Yeni Zelanda":"NZ"}};
 const EXTRA=['ABD','Japonya','Tayvan','Hong Kong','Kanada','Avustralya','Hindistan','Vietnam','Tayland','Brezilya','Meksika','Arjantin','Rusya','Ukrayna','Azerbaycan','Kazakistan','Güney Afrika','Yeni Zelanda'];
 const FAREAST=['Çin','Japonya','Tayvan','Hong Kong','Güney Kore','Vietnam','Malezya','Singapur','Tayland','Endonezya','Kamboçya','Filipinler','Laos','Burma/Myanmar'];
 const ALLC=[...CDB.c.map(c=>c.n),...EXTRA].sort((a,b)=>a.localeCompare(b,'tr'));
@@ -475,6 +504,126 @@ function extras(r,o){const d=r.d,by={},spec=a=>{if(!a.length)return a;const mx=M
 const SNAME={TAREKS:'TAREKS',IHTISAS_GUMRUGU:'Yetkili gümrük',KAYIT_BELGESI:'Kayıt belgesi',GOZETIM:'Gözetim',DAMPING:'Damping önlemi',KORUNMA:'Korunma önlemi',EMY:'Ek mali yükümlülük'};
 const otvTxt=x=>(x[1]==null?'Dilimli':x[2]==='%'?'%'+pct(x[1]):fmt(x[1],4)+' '+x[2]);
 let org=null;
+/* Gümrükçüm yaklaşık navlun + sigorta hesabı (app için).
+ * araclar/navlun.py hesapla() ile birebir aynıdır; birini değiştirince diğerini de değiştir ve
+ * `python3 araclar/navlun_test.py` çalıştır.
+ *
+ * Kullanım (tarayıcı):
+ *   const N = await fetch('navlun.json').then(r => r.json());   // ya da sayfaya gömülü
+ *   const r = navlunHesapla(N, {ulke:'CN', sehir:'Yiwu', m3:2, kg:300, mal:6000, teslim:'EXW'});
+ *   r.oneri            -> önerilen taşıma şekli kodu (ör. 'DENIZ_LCL')
+ *   r.secenekler[i]    -> {sekil, ad, gun:[min,max], durum, kaynak, tarih, uygun, neden, taze, birim,
+ *                          alt|orta|ust: {navlun, sigorta, toplam, varis, ana, cikis}}   (USD, tam sayı)
+ *   toplam = navlun + sigorta  -> gümrük kıymetine (CIF) eklenecek tutar
+ *   varis                      -> Türkiye'deki liman/antrepo masrafı; CIF'e girmez, KDV matrahına girer
+ */
+(function (kok) {
+  const SEVIYE = ['alt', 'orta', 'ust'];
+  const AD = {DENIZ_LCL: 'Deniz yolu, parsiyel (LCL)', DENIZ_FCL20: "Deniz yolu, 20'lik konteyner",
+    DENIZ_FCL40: "Deniz yolu, 40'lık konteyner", HAVA: 'Hava kargo', EKSPRES: 'Ekspres kargo (kapıya)',
+    KARA_PARSIYEL: 'Karayolu, parsiyel tır', KARA_FTL: 'Karayolu, komple tır', DEMIRYOLU_FCL40: "Demiryolu, 40'lık konteyner"};
+
+  function sade(s) {
+    s = (s || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+    const tr = {'ş': 's', 'ı': 'i', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'ç': 'c', 'â': 'a', 'î': 'i'};
+    s = s.replace(/[şığüöçâî]/g, c => tr[c]);
+    s = s.normalize('NFKD').replace(/[^\x00-\x7f]/g, '');
+    return s.replace(/[^a-z0-9]/g, '');
+  }
+  const P = (N, a, s, i) => { const v = N.param[a + '|' + s] || N.param[a + '|*']; return v ? v[i] : 0; };
+  function kademe(N, sekil, kg) { let c = 1; for (const [a, , k] of (N.kademe[sekil] || [])) if (kg >= a) c = k; return c; }
+  const gunFark = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+
+  function yerBul(N, ulke, sehir) {
+    const k = sade(sehir); if (!k) return null;
+    const ad = N.yer.filter(y => !ulke || y.ulke === ulke || N.ulke[y.ulke] === N.ulke[ulke]);
+    return ad.find(y => y.k.includes(k)) ||
+      ad.find(y => y.k.some(x => x.length >= 4 && (k.includes(x) || x.includes(k)))) || null;
+  }
+
+  function navlunHesapla(N, o) {
+    const ulke = (o.ulke || '').toUpperCase();
+    const m3 = Math.max(+o.m3 || 0, 0.01), kg = Math.max(+o.kg || 0, 0), mal = Math.max(+o.mal || 0, 0);
+    const teslim = (o.teslim || 'EXW').toUpperCase();
+    const yer = yerBul(N, ulke, o.sehir);
+    const bolge = yer ? yer.bolge : (N.ulke[ulke] || 'DIGER');
+    const tarifeler = N.tarife[bolge] || N.tarife.DIGER;
+    const eur = P(N, 'EURUSD', '*', 1);
+    const bugun = o.bugun || N.tarih;
+    const sonuc = [];
+    for (const [sekil, t] of Object.entries(tarifeler)) {
+      const s = {sekil, ad: AD[sekil], gun: t.gun, durum: t.durum, kaynak: t.kaynak, tarih: t.tarih, uygun: true, neden: '', birim: ''};
+      SEVIYE.forEach((sv, i) => {
+        const fiyat = t.f[i] * (t.para === 'EUR' ? eur : 1);
+        let ana = 0, cikis = 0, ic = 0, varis = 0;
+        if (sekil === 'DENIZ_LCL') {
+          const w = Math.max(m3, kg / P(N, 'HACIM_AGIRLIK', sekil, i), P(N, 'MIN_UCRETLI', sekil, i));
+          ana = fiyat * w;
+          cikis = P(N, 'CIKIS_SABIT', sekil, i) + P(N, 'CIKIS_M3', sekil, i) * w;
+          ic = (yer ? yer.m3 : 0) * w;
+          varis = P(N, 'VARIS_SABIT', sekil, i) + P(N, 'VARIS_M3', sekil, i) * w;
+          s.birim = w.toFixed(2) + ' m³ ücretli';
+        } else if (['DENIZ_FCL20', 'DENIZ_FCL40', 'DEMIRYOLU_FCL40', 'KARA_FTL'].includes(sekil)) {
+          const n = Math.max(Math.ceil(m3 / P(N, 'KAPASITE_M3', sekil, i) - 1e-9), Math.ceil(kg / P(N, 'KAPASITE_KG', sekil, i) - 1e-9), 1);
+          ana = fiyat * n;
+          cikis = P(N, 'CIKIS_SABIT', sekil, i) * n;
+          ic = (yer && sekil !== 'KARA_FTL' ? yer.kont : 0) * n;
+          varis = P(N, 'VARIS_SABIT', sekil, i) * n;
+          s.birim = n + (sekil === 'KARA_FTL' ? ' tır' : ' konteyner');
+        } else if (sekil === 'HAVA') {
+          const ck = Math.max(kg, m3 * P(N, 'HACIM_AGIRLIK', sekil, i));
+          ana = Math.max(P(N, 'MIN_NAVLUN', sekil, i), ck * fiyat * kademe(N, sekil, ck)) + P(N, 'SABIT', sekil, i);
+          cikis = P(N, 'CIKIS_SABIT', sekil, i) + P(N, 'CIKIS_KG', sekil, i) * ck;
+          varis = P(N, 'VARIS_SABIT', sekil, i) + P(N, 'VARIS_KG', sekil, i) * ck;
+          s.birim = ck.toFixed(0) + ' kg ücretli';
+        } else if (sekil === 'EKSPRES') {
+          const ck = Math.max(kg, m3 * P(N, 'HACIM_AGIRLIK', sekil, i));
+          ana = Math.max(P(N, 'MIN_NAVLUN', sekil, i), ck * fiyat * kademe(N, sekil, ck));
+          varis = P(N, 'VARIS_SABIT', sekil, i);
+          s.birim = ck.toFixed(0) + ' kg ücretli';
+        } else if (sekil === 'KARA_PARSIYEL') {
+          const w = Math.max(m3, kg / P(N, 'HACIM_AGIRLIK', sekil, i), P(N, 'MIN_UCRETLI', sekil, i));
+          ana = Math.max(P(N, 'MIN_NAVLUN', sekil, i), fiyat * w);
+          cikis = P(N, 'CIKIS_SABIT', sekil, i);
+          varis = P(N, 'VARIS_SABIT', sekil, i);
+          s.birim = w.toFixed(2) + ' m³ ücretli';
+        }
+        if (teslim !== 'EXW') { cikis = 0; ic = 0; }          // FOB: satıcı çıkış limanına getirir
+        let navlun = ana + cikis + ic;
+        if (teslim === 'CFR' || teslim === 'CIF') navlun = 0;  // navlun fatura fiyatına dahil
+        const sigorta = teslim === 'CIF' ? 0 : Math.max(P(N, 'SIGORTA_MIN', '*', i),
+          (mal + navlun) * P(N, 'SIGORTA_KAT', '*', i) * P(N, 'SIGORTA_ORAN', '*', i) / 100);
+        s[sv] = {navlun: Math.round(navlun), sigorta: Math.round(sigorta), toplam: Math.round(navlun + sigorta),
+          varis: Math.round(varis), ana: Math.round(ana), cikis: Math.round(cikis + ic)};
+      });
+      const ckh = Math.max(kg, m3 * 167);
+      const ret = (n) => { s.uygun = false; s.neden = n; };
+      if (sekil === 'EKSPRES' && Math.max(kg, m3 * 200) > 300) ret('Ekspres 300 kg üstünde pahalı ve sınırlı');
+      else if (sekil === 'HAVA' && ckh > 3000) ret('Bu hacimde hava kargo çok pahalı');
+      else if (sekil === 'DENIZ_LCL' && m3 > 20) ret('20 m³ üstünde konteyner daha mantıklı');
+      else if (sekil === 'DENIZ_FCL20' && m3 < 8 && kg < 8000) ret('Konteyneri doldurmaz, parsiyel daha ucuz');
+      else if ((sekil === 'DENIZ_FCL40' || sekil === 'DEMIRYOLU_FCL40') && m3 < 18 && kg < 15000) ret('Konteyneri doldurmaz');
+      else if (sekil === 'KARA_FTL' && m3 < 25 && kg < 8000) ret('Tırı doldurmaz, parsiyel daha ucuz');
+      else if (sekil === 'KARA_PARSIYEL' && m3 > 45) ret('Bu hacimde komple tır daha mantıklı');
+      s.taze = gunFark(bugun, s.tarih) <= 90;
+      sonuc.push(s);
+    }
+    const tutar = s => s.orta.toplam + s.orta.varis;
+    const min = (a, f) => a.reduce((x, y) => (f(y) < f(x) ? y : x));
+    let adaylar = sonuc.filter(s => s.uygun && s.taze);
+    if (!adaylar.length) adaylar = sonuc.filter(s => s.uygun);
+    if (!adaylar.length) adaylar = sonuc;
+    const oneri = min(adaylar, tutar);
+    const hizli = adaylar.reduce((x, y) => (y.gun[1] < x.gun[1] || (y.gun[1] === x.gun[1] && y.orta.toplam < x.orta.toplam) ? y : x));
+    sonuc.sort((a, b) => tutar(a) - tutar(b));
+    return {bolge, bolge_ad: N.bolge[bolge].ad, yer: yer ? yer.ad : null, cikis_noktasi: yer ? yer.nokta : N.bolge[bolge].cikis,
+      teslim, oneri: oneri.sekil, hizli: hizli.sekil, secenekler: sonuc};
+  }
+
+  kok.navlunHesapla = navlunHesapla;
+  if (typeof module !== 'undefined') module.exports = {navlunHesapla, sade};
+})(typeof window !== 'undefined' ? window : globalThis);
+
 let ROWS=[],BY={},RULES={s:[],z:[],o:[],k:[],a:[],p:[],px:[]},ready=false,failed=false,pending=null;
 /* Ürün adından koda: elle hazırlanmış adaylar (tarife dili günlük dilden farklı olduğu için) */
 const GUIDE=[
@@ -650,18 +799,37 @@ function show(c,q,same){
   const r=BY[c[0]];if(!r){toast('Bu kod artık veride yok.');return}
   const ch=+r.c.slice(0,2);
   cur={code:r.c,name:c[1],def:r.t,q,r,ch,textile:ch>=50&&ch<=63,full:(selK=null,ch===62),same:same?same.length:0,pre:same?cpre(same):''};touched=false;
-  $('val').value=10000;$('vol').value=2;
+  $('val').value=10000;$('vol').value=2;cur.kgT=false;cur.navSel=null;cur.teslim=(()=>{try{return localStorage.getItem('gmr2-teslim')||'EXW'}catch(e){return'EXW'}})();$('teslim').value=cur.teslim;$('city2').value=$('city').value;
   $('rname').textContent=c[1];$('rcode').textContent=r.c;$('o2').value=org.name;
   step('sonuc');const rc=$('receipt');rc.style.animation='none';rc.offsetWidth;rc.style.animation='';
   $('sonuc').scrollTop=0;calc();
 }
+const NAVD={ikincil_kaynak:['Piyasa verisi','est'],teyit_bekliyor:['Kaba tahmin','warn']};
+const TESLIM={EXW:'Mal fabrikada teslim. Çıkış masrafları, navlun ve sigorta sende.',FOB:'Satıcı malı çıkış limanına getirir. Navlun ve sigorta sende.',CFR:'Navlun fatura fiyatına dahil. Sigorta ve varış masrafları sende.',CIF:'Navlun ve sigorta fatura fiyatına dahil. Varış masrafları sende.'};
+function navHesap(V,m,kg){const N=RULES.n;if(!N)return null;
+  const r=navlunHesapla(N,{ulke:org.code||'',sehir:($('city2').value||'').trim(),m3:m,kg,mal:V,teslim:cur.teslim||'EXW'});
+  if(r.teslim==='CFR'||r.teslim==='CIF'){const r0=navlunHesapla(N,{ulke:org.code||'',sehir:($('city2').value||'').trim(),m3:m,kg,mal:V,teslim:'EXW'}),ix=r0.secenekler.map(x=>x.sekil);r.oneri=r0.oneri;r.hizli=r0.hizli;r.secenekler.sort((a,b)=>ix.indexOf(a.sekil)-ix.indexOf(b.sekil))}
+  r.sec=r.secenekler.find(x=>x.sekil===cur.navSel)||r.secenekler.find(x=>x.sekil===r.oneri);return r}
 function model(){
-  const V=Math.max(1,parseFloat($('val').value)||0),m=Math.max(.1,parseFloat($('vol').value)||0),D=cur.d=duty(cur.r,org),G=D.g,I=D.i,X=cur.x=extras(cur.r,org),T=X.otr;
+  const V=Math.max(1,parseFloat($('val').value)||0),m=Math.max(.1,parseFloat($('vol').value)||0);
+  if(!cur.kgT)$('kg').value=Math.round(m*150);
+  const kg=Math.max(0,parseFloat($('kg').value)||0),NV=cur.nv=navHesap(V,m,kg);
+  const D=cur.d=duty(cur.r,org),G=D.g,I=D.i,X=cur.x=extras(cur.r,org),T=X.otr;
   cur.kdv=X.kd?X.kd[1]:cur.textile?10:20;cur.kdvOk=!!X.kd&&!X.kd[4];
   const fees=(cif,gg,ii)=>{let acc=0;const ek=X.ek.map(x=>{const a=(x[3]==='k'?cif:cif+gg+ii+acc)*x[2]/100;acc+=a;return a});const otv=(cif+gg+ii+acc)*T/100;return{ek,ekT:acc,otv}};
-  const one=(ocean,dk)=>{const fr=200+20*m+ocean*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins,gv=cif*G/100,igv=cif*I/100,dmp=cif*X.dmr/100,F=fees(cif,gv+dmp,igv),dest=(450+150*m)*dk,tot=cif+gv+igv+dmp+F.ekT+F.otv+dest,kdv=tot*cur.kdv/100;return{V,m,fr:fr+ins,gv,igv,dmp,ek:F.ek,otv:F.otv,dest,tot,mult:tot/V,kdv,multK:(tot+kdv)/V}};
-  const res=org.far?{lo:one(30,.8),mid:one(60,1),hi:one(70,1.3)}:{lo:one(30,.8),mid:one(75,1),hi:one(120,1.3)};if(D.pref){const gg=G,ii=I;res.nopref=(()=>{const fr=200+20*m+(org.far?60:75)*m,ins=(V+fr)*1.1*.003,cif=V+fr+ins;const gg=cif*cur.r.g/100,ii=cif*cur.r.i/100,dd=cif*X.dmr/100,F=fees(cif,gg+dd,ii);return(cif+gg+ii+dd+F.ekT+F.otv+450+150*m)/V})()}return res
+  const trp=(lv,i)=>{if(NV){const o=NV.sec[lv];return[o.toplam,o.varis]}const oc=[30,org.far?60:75,org.far?70:120][i],fr=200+20*m+oc*m;return[fr+(V+fr)*1.1*.003,(450+150*m)*[.8,1,1.3][i]]};
+  const one=(lv,i)=>{const[fr,dest]=trp(lv,i),cif=V+fr,gv=cif*G/100,igv=cif*I/100,dmp=cif*X.dmr/100,F=fees(cif,gv+dmp,igv),tot=cif+gv+igv+dmp+F.ekT+F.otv+dest,kdv=tot*cur.kdv/100;return{V,m,kg,fr,gv,igv,dmp,ek:F.ek,otv:F.otv,dest,tot,mult:tot/V,kdv,multK:(tot+kdv)/V}};
+  const res={lo:one('alt',0),mid:one('orta',1),hi:one('ust',2)};
+  if(D.pref){const[fr,dest]=trp('orta',1),cif=V+fr,gg=cif*cur.r.g/100,ii=cif*cur.r.i/100,dd=cif*X.dmr/100,F=fees(cif,gg+dd,ii);res.nopref=(cif+gg+ii+dd+F.ekT+F.otv+dest)/V}
+  return res
 }
+function navSt(o){if(!o)return['Kaba tahmin','warn'];if(!o.taze)return['Veri eski','warn'];return NAVD[o.durum]||['Kaba tahmin','warn']}
+function drawNav(){const NV=cur.nv,el=$('nopts');if(!NV){el.innerHTML='';$('mode').textContent='';return}
+  const list=NV.secenekler.filter(x=>x.uygun),show=list.length?list:NV.secenekler;
+  el.innerHTML=show.map(x=>{const t=x.orta.toplam+x.orta.varis,st=navSt(x),b=[];if(x.sekil===NV.oneri)b.push('<i>En ucuz</i>');if(x.sekil===NV.hizli&&x.sekil!==NV.oneri)b.push('<i>En hızlı</i>');b.push(`<i class="${st[1]==='warn'?'w':'e'}">${st[0]}</i>`);
+    return`<button type="button" class="nopt${x===NV.sec?' on':''}" data-nav="${x.sekil}"><b>${esc(x.ad)}</b><span>${x.gun[0]}–${x.gun[1]} gün</span><strong>${x.orta.toplam<1?'Varış ':''}≈ ${fmt(t)} USD</strong><em>${b.join('')}</em></button>`}).join('')+
+    (NV.sec&&!show.includes(NV.sec)?'':'');
+  $('mode').textContent=(NV.yer?NV.yer:NV.bolge_ad)+' → İstanbul'}
 function warnings(){
   const r=cur.r,X=cur.x,w=[];
   if(X.gaps.length)w.push(['r','Eksik kalem var: '+X.gaps.slice(0,2).join(', ')+'. Gerçek maliyet daha yüksek','vergiler']);
@@ -688,7 +856,7 @@ function drawSplit(mid,lo,hi,D,r){const X=cur.x,it=[];
   if(X.dmr)it.push({k:'dmp',l:'Damping %'+pct(X.dmr),v:mid.dmp,t:fmt(mid.dmp),s:'est',st:'Teyit et'});
   X.ek.forEach((x,i)=>it.push({k:'ek'+i,l:x[1].replace(' ve Turizm Bakanlığı',' Bakanlığı')+' %'+pct(x[2]),v:mid.ek[i],t:fmt(mid.ek[i]),s:x[5]?'est':'',st:x[5]?'Teyit et':'Doğrulandı'}));
   if(X.otr)it.push({k:'otv',l:'ÖTV %'+pct(X.otr),v:mid.otv,t:fmt(mid.otv),s:X.otMax||X.ot[0][4]?'est':'',st:X.otMax?'En yüksek dilim':X.ot[0][4]?'Teyit et':'Doğrulandı'});
-  const tr=[{k:'fr',l:'Navlun, sigorta',v:mid.fr,t:fmt(lo.fr)+'–'+fmt(hi.fr),s:'warn',st:'Kaba tahmin'},{k:'dest',l:'Varış masrafı',v:mid.dest,t:fmt(lo.dest)+'–'+fmt(hi.dest),s:'warn',st:'Kaba tahmin'}];
+  const O=cur.nv&&cur.nv.sec,NS=navSt(O),rg=(a,b)=>a===b?fmt(b):fmt(a)+'–'+fmt(b);const tr=[{k:'fr',l:(cur.teslim==='CFR'?'Sigorta':'Navlun, sigorta'),v:mid.fr,t:hi.fr<1?'Fiyata dahil':rg(lo.fr,hi.fr),s:hi.fr<1?'':NS[1],st:hi.fr<1?'':NS[0]},{k:'dest',l:'Varış masrafı',v:mid.dest,t:rg(lo.dest,hi.dest),s:NS[1],st:NS[0]}];
   const sub=it.reduce((a,x)=>a+x.v,0);cur.sub=sub;const all=[...it,...tr];
   SPLIT=all.filter(x=>x.v>0.5);const T=SPLIT.reduce((a,x)=>a+x.v,0);if(selK&&!SPLIT.some(x=>x.k===selK))selK=null;
   let a=0;$('piesvg').innerHTML=SPLIT.map(x=>{const f=x.v/T,g=SPLIT.length>1?Math.min(.004,f/4):0,d=arc(a+g,a+f-g,88);a+=f;return`<path d="${d}" stroke="${PCOL[x.k]}" data-k="${x.k}" class="${x.k===selK?'on':''}"><title>${esc(x.l)}</title></path>`}).join('');
@@ -696,7 +864,7 @@ function drawSplit(mid,lo,hi,D,r){const X=cur.x,it=[];
   const row=x=>{const inP=x.v>0.5;return`<div class="ln${inP?'':' nopie'}${x.k===selK?' on':''}" ${inP?`data-k="${x.k}" role="button" tabindex="0"`:''}><span class="dot" style="background:${inP?PCOL[x.k]:'#D9DDEE'}"></span><span>${x.l}</span><i></i><b>${x.t}</b><em class="st ${x.s}"><b>${x.st}</b></em></div>`};
   $('lines').innerHTML=it.map(row).join('')+
     (X.gaps.length?`<div class="ln nopie gapln"><span class="dot" style="background:#E5484D"></span><span>Eksik: ${esc(X.gaps.join(', '))}</span><i></i><b>?</b><em class="st gapst"><b>Fişte yok</b></em></div>`:'')+
-    `<div class="subt"><span>Ara toplam<small>Mal ve vergiler, navlun hariç</small></span><b>${X.gaps.length?'en az ':''}${fmt(sub)}</b></div><p class="trh">Taşıma · kaba tahmin, rotaya göre hesap yakında</p>`+tr.map(row).join('');
+    `<div class="subt"><span>Ara toplam<small>Mal ve vergiler, navlun hariç</small></span><b>${X.gaps.length?'en az ':''}${fmt(sub)}</b></div><p class="trh">${O?'Taşıma · <b>'+esc(O.ad)+'</b>, '+O.gun[0]+'–'+O.gun[1]+' gün':'Taşıma'}</p>`+tr.map(row).join('');
   const S=SPLIT.find(x=>x.k===selK);
   $('pmid').innerHTML=S?`<div><small>${esc(S.l)}</small><b>%${fmt(S.v/T*100,S.v/T<.1?1:0)}</b><em>${fmt(S.v)} USD</em></div>`:`<div><small>${X.gaps.length?'En az toplam':'Toplam'}</small><b>${fmt(T)}</b><em>USD · ×${fmt(mid.mult,2)}</em></div>`}
 function pick(k){selK=selK===k?null:k;drawSplit(cur.mid,cur.lo,cur.hi,cur.d,cur.r)}
@@ -705,12 +873,12 @@ document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.close
 function calc(){
   if(!cur)return;const M=model(),{lo,mid,hi}=M,r=cur.r,D=cur.d;cur.mid=mid;cur.lo=lo;cur.hi=hi;
   const gap=cur.x.gaps.length>0;$('receipt').classList.toggle('gap',gap);
-  $('mult').innerHTML=(gap?'<small class="atl">en az</small>':'')+'<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';$('mode').textContent=org.far?'Deniz yolu, parça yük':'Parça yük, yol ülkeye göre değişir';
+  $('mult').innerHTML=(gap?'<small class="atl">en az</small>':'')+'<i>×</i>'+fmt(mid.mult,2);$('rdate').textContent=cur.code+' · '+new Date().toLocaleDateString('tr-TR');$('rorigin').textContent=org.name+' menşeli';
   $('plain').innerHTML=(gap?'100 USD\'lik mal Türkiye\'de sana <b>en az '+fmt(mid.mult*100)+' USD</b>\'ye gelir. ':'100 USD\'lik mal Türkiye\'de sana yaklaşık <b>'+fmt(mid.mult*100)+' USD</b>\'ye gelir. ')+'KDV dahil <b>×'+fmt(mid.multK,2)+'</b>.'+(gap?'<span class="gapnote">Fişte yok: '+esc(cur.x.gaps.join(', '))+'. Bunlar eklenince tutar artar.</span>':'');
   $('range').textContent='Navlun hariç ×'+fmt((cur.sub||mid.tot)/mid.V,2)+' · '+(gap?'En az, ':'')+'Aralık ×'+fmt(lo.mult,2)+' – ×'+fmt(hi.mult,2)+(D.pref?' · menşe belgesi yoksa ×'+fmt(M.nopref,2):'');
   $('same').hidden=!cur.same;$('same').textContent=cur.same?'Bu üründe '+cur.same+' alt kod var ('+cur.pre+'…). Hepsinde vergi ve şartlar aynı, kesin kodu müşavirin seçer.':'';
   $('stamp').textContent=touched?'Senin rakamların':'Örnek rakam';$('stamp').classList.toggle('own',touched);
-  $('hint').textContent=touched?'Navlun şimdilik kaba tahmin: rota ve ürüne göre hesap yakında geliyor.':'Navlun şimdilik kaba tahmin, rotaya göre hesap yakında. Kendi bedelini ve hacmini gir, fiş yerinde güncellenir.';
+  {const NV=cur.nv,O=NV&&NV.sec;$('hint').textContent=O?'Navlun '+(NV.yer?NV.yer+' çıkışına göre':'bölge ortalamasına göre ('+NV.bolge_ad+')')+', '+O.birim.replace('.',',')+'. '+(NAVD[O.durum]&&O.durum==='ikincil_kaynak'?'Piyasa endeksinden, ':'Kaynaksız tahmin, ')+'gerçek fiyat için teklif al.':'Kendi bedelini, hacmini ve ağırlığını gir, fiş yerinde güncellenir.'}drawNav();
   const L=(a,b,s,t)=>`<div class="ln"><span>${a}</span><i></i><b>${b}</b><em class="st ${s}"><b>${t}</b></em></div>`;
   drawSplit(mid,lo,hi,D,r);$('range').textContent='Navlun hariç ×'+fmt(cur.sub/mid.V,2)+' · '+$('range').textContent.replace(/^Navlun hariç ×[\d,]+ · /,'');
   $('total').innerHTML=(gap?'en az ':'≈ ')+fmt(mid.tot)+'<small>USD</small>';
@@ -720,11 +888,16 @@ function calc(){
   $('t-vergi').textContent='GV %'+pct(D.g)+' · İGV %'+pct(D.i)+(cur.x.ek.length?' · '+cur.x.ek.length+' ek pay':'')+(cur.x.otr?' · ÖTV %'+pct(cur.x.otr):'')+(cur.kdvOk||cur.textile?' · KDV %'+pct(cur.kdv):'');
   cur.docs=cur.textile?[...DOCS,'Kumaş kompozisyonu ve kaplaması yazan proforma','Türkçe etiket ve bakım talimatı']:DOCS;{const n=['TAREKS','IHTISAS_GUMRUGU','KAYIT_BELGESI'].filter(k=>(cur.x.by[k]||[]).some(x=>x[4]!=='uygulanmaz')).length+(cur.textile&&!cur.x.by.IHTISAS_GUMRUGU?1:0);$('t-sart').textContent=cur.docs.length+' belge · '+(n?n+' şart':'kayıtlı şart yok')}
   $('t-risk').textContent=(cur.full?(NOTE[cur.code]?5:4):3)+' uyarı';
-  $('t-navlun').textContent=fmt(lo.fr)+' – '+fmt(hi.fr)+' USD';
+  {const O=cur.nv&&cur.nv.sec;$('t-navlun').textContent=(O?O.ad.split(',')[0].split(' (')[0]+' · ':'')+'≈ '+fmt(mid.fr+mid.dest)+' USD'}
   const s=saved.some(x=>x.code===cur.code);$('save').setAttribute('aria-pressed',s);$('savelab').textContent=s?'Kayıtlı':'Kaydet';
   if(layer==='navlun')openLayer('navlun',true);
 }
 ['val','vol'].forEach(id=>$(id).addEventListener('input',()=>{touched=true;calc()}));
+$('kg').addEventListener('input',()=>{touched=true;cur.kgT=true;calc()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-step^="kg:"]');if(b&&cur)cur.kgT=true},true);
+$('teslim').addEventListener('change',()=>{cur.teslim=$('teslim').value;try{localStorage.setItem('gmr2-teslim',cur.teslim)}catch(e){}touched=true;calc()});
+{let ct=0;$('city2').addEventListener('input',()=>{clearTimeout(ct);ct=setTimeout(()=>{$('city').value=$('city2').value;try{localStorage.setItem('gmr2-city',$('city2').value.trim())}catch(e){}cur.navSel=null;calc()},250)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b||!cur)return;cur.navSel=b.dataset.nav;calc()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b||!b.dataset.step.includes(':'))return;const [id,d]=b.dataset.step.split(':');const el=$(id);el.value=Math.max(+el.min,Math.round(((parseFloat(el.value)||0)+ +d)*10)/10);touched=true;calc()});
 
 /* Katmanlar */
@@ -761,9 +934,13 @@ const LAYERS={
    item('Doğru kod mu','Dikkat','warn','Vergi koda göre değişir. Tedarikçinin yazdığı kod Türkiye beyanında bağlayıcı değildir. Emin değilsen Bağlayıcı Tarife Bilgisi başvurusu yap ya da müşavirine sor.')+
    item('Ürün tanımı ve belge','Dikkat','warn','Faturadaki ürün tanımı, malzeme ve miktar fiili malla uyuşmalı. Uyuşmazlıkta kod ve vergi değişir, ceza doğar.')+
    item('Marka ve logo','Dikkat','warn','Üründe başka markanın logosu varsa gümrükte taklit diye el konabilir.')],
- navlun:()=>{const {lo,mid,hi}=cur;const city=($('city').value||'').trim();const txt=`Merhaba,\n\n${org.name} çıkışlı, Türkiye varışlı parça yük navlunu için teklif rica ediyorum.\n\nÜrün: ${cur.name}\nGTİP: ${cur.code}\nYükleme: ${city?city+', ':''}${org.name} (EXW)\nVarış: İstanbul, Ambarlı\nHacim: yaklaşık ${fmt(mid.m,1)} m³\nMal bedeli: yaklaşık ${fmt(mid.V)} USD\n\nLütfen çıkış masrafları, navlun ve varış masraflarını (terminal, ordino, boşaltma) ayrı ayrı belirtin.\n\nTeşekkürler`;
-   return['Navlun',`<div class="item"><div class="kv num"><div class="ln"><span>Navlun, sigorta</span><i></i><b>${fmt(lo.fr)}–${fmt(hi.fr)} USD</b></div><div class="ln"><span>Varış masrafı</span><i></i><b>${fmt(lo.dest)}–${fmt(hi.dest)} USD</b></div></div><p><span class="st est" style="width:auto">İkisi de piyasa tahmini</span></p></div>`+
-   item('Varsayımlar','','',(org.far?'Uzak Doğu limanından Ambarlı\'ya deniz yolu parça yük. Navlun m³ başına 30 ile 70 USD.':org.name+' için ayrı navlun verisi yok. Geniş bir aralık kullanıldı: m³ başına 30 ile 120 USD. Gerçek fiyat için teklif al.')+' Çıkışta 200 USD ve m³ başına 20 USD. Varışta m³ başına 150 USD ve 450 USD sabit masraf. Parça yükte en büyük kalem çoğu zaman varış masraflarıdır.')+
+ navlun:()=>{const {lo,mid,hi}=cur,NV=cur.nv,O=NV&&NV.sec,city=($('city2').value||'').trim(),tl=cur.teslim||'EXW';
+   const txt=`Merhaba,\n\n${org.name} çıkışlı, Türkiye varışlı taşıma için teklif rica ediyorum.\n\nÜrün: ${cur.name}\nGTİP: ${cur.code}\nYükleme: ${city?city+', ':''}${org.name} (${tl})\nVarış: İstanbul\nTaşıma: ${O?O.ad:'en uygun seçenek'}\nHacim: yaklaşık ${fmt(mid.m,1)} m³\nAğırlık: yaklaşık ${fmt(mid.kg)} kg\nMal bedeli: yaklaşık ${fmt(mid.V)} USD\n\nLütfen çıkış masrafları, navlun, sigorta ve varış masraflarını (terminal, ordino, boşaltma) ayrı ayrı belirtin.\n\nTeşekkürler`;
+   const N=RULES.n,src=x=>{const k=N&&N.kaynak[x.kaynak];return k?esc(k.ad):'Kaynak yok, tahmin'};
+   const opts=NV?NV.secenekler.map(x=>{const st=navSt(x);return`<button type="button" class="opt${x===O?' on':''}" data-nav="${x.sekil}"><span><b>${esc(x.ad)}</b><small>${x.gun[0]}–${x.gun[1]} gün · ${esc(x.birim.replace('.',','))}${x.uygun?'':' · '+esc(x.neden)}</small><small><span class="st ${st[1]}" style="width:auto">${st[0]}</span> ${src(x)}, ${new Date(x.tarih).toLocaleDateString('tr-TR')}</small></span><span class="p">${fmt(x.alt.toplam+x.alt.varis)}–${fmt(x.ust.toplam+x.ust.varis)}<small> USD</small></span></button>`}).join(''):'';
+   return['Navlun',`<div class="item"><div class="kv num"><div class="ln"><span>${tl==='CFR'?'Sigorta':'Navlun, sigorta'}</span><i></i><b>${hi.fr<1?'Fiyata dahil':fmt(lo.fr)+'–'+fmt(hi.fr)+' USD'}</b></div><div class="ln"><span>Varış masrafı</span><i></i><b>${fmt(lo.dest)}–${fmt(hi.dest)} USD</b></div></div><p><span class="st ${navSt(O)[1]}" style="width:auto">${navSt(O)[0]}</span> ${O?esc(O.ad)+', '+O.gun[0]+'–'+O.gun[1]+' gün':''}</p></div>`+
+   `<div class="navl"><p class="cap sec" style="margin-top:16px">Bütün seçenekler · dokun, fiş yeniden hesaplansın</p>${opts}</div>`+
+   item('Nasıl hesaplandı','','',(NV?'Çıkış: '+esc(NV.cikis_noktasi)+(NV.yer?' ('+esc(NV.yer)+')':', şehir tanınmadı, bölge ortalaması kullanıldı')+'. Bölge: '+esc(NV.bolge_ad)+'. ':'')+esc(TESLIM[tl])+' Navlun ve sigorta gümrük kıymetine (CIF) eklenir, vergiler bunun üzerinden alınır. Varış masrafı CIF\'e girmez, KDV matrahına girer. Asya deniz yolu fiyatları her hafta Drewry endeksiyle güncellenir. "Kaba tahmin" yazan satırlar henüz gerçek teklifle doğrulanmadı.')+
    `<div class="item"><h3>Gerçek fiyat al</h3><p>Aşağıdaki metni forwarder'ına gönder. Uygulama şimdilik kendisi gönderemiyor.</p><textarea id="rfq" aria-label="Teklif isteği metni">${esc(txt)}</textarea><button class="btn2" id="copyrfq">Metni kopyala</button></div>`]},
  kaynaklar:()=>['Kaynaklar',`<div class="item"><p>GV, İGV, damping ve korunma önlemleri Ticaret Bakanlığı'nın resmi dosyalarından, ÖTV ve KDV Gelir İdaresi listelerinden, TAREKS kapsamı ÜGD 2026/18 tebliğinden okundu. Son doğrulama ${DATA_DATE}. Tutarlar USD.</p><ul class="links" style="margin-top:8px">
    <li><a href="https://ticaret.gov.tr/ithalat/ithalat-mevzuati/ithalat-rejimi-karari-igv-karari-ve-ithalat-tebligleri/1-ithalat-rejimi-kararikarar-sayisi3350karar-metni-ve-tablolar-konsolide-edilmis-olup-gunceldir">İthalat Rejimi Kararı (GV)</a></li>
@@ -774,8 +951,8 @@ const LAYERS={
    item('Bu kodun resmi tanımı','','',esc(cur.def))],
  kayitlilar:()=>['Kayıtlılar',saved.length?`<div class="saved">${saved.map((s,i)=>`<button data-saved="${i}"><span><b>${esc(s.name)}</b><span class="cap" style="color:var(--ink2);display:block;margin-top:6px">${s.code} · ${esc(s.o||'Çin')} · ${s.date}</span></span><span class="m num">×${fmt(s.mult,2)}</span></button>`).join('')}</div>`:'<div class="item"><p>Henüz kayıt yok. Bir sonucu saklamak için Kaydet\'e dokun. Kayıtlar yalnızca bu cihazda durur.</p></div>'],
  hakkinda:()=>['Hakkında',item('Ne yapar','','','Bir ürünü Türkiye\'ye getirmenin fabrika fiyatının kaç katına geleceğini söyler ve dikkat etmen gerekenleri gösterir.')+
-   item('Kapsam','','','Bütün fasıllar, '+fmt(ROWS.length)+' GTİP kodu için gümrük vergisi ve ilave gümrük vergisi. Menşe ülkeye göre genel ve anlaşmalı oranlar resmi dosyalardan. Taşıma parça yük olarak hesaplanır. Damping ve korunma önlemleri, ÖTV ve tekstil, deri ürünlerinde TAREKS bütün kodlar için işlendi. Riskler şimdilik yalnızca dokuma giyimde (fasıl 62) ayrıntılı.')+
-   item('Ne kadar güvenilir','','','GV, İGV, damping, korunma ve ÖTV resmi dosyalardan doğrulandı. KDV yalnızca giyimde (fasıl 61 ve 62) doğrulandı, diğer kodlarda genel oran gösterilir. Gözetim, izin belgeleri ve tekstil dışı TAREKS henüz işlenmedi. Navlun ve varış masrafları piyasa tahminidir. Kesin kod ve tutar için müşavirine ya da Bağlayıcı Tarife Bilgisi başvurusuna güven.')]
+   item('Kapsam','','','Bütün fasıllar, '+fmt(ROWS.length)+' GTİP kodu için gümrük vergisi ve ilave gümrük vergisi. Menşe ülkeye göre genel ve anlaşmalı oranlar resmi dosyalardan. Taşıma deniz, hava, kara, demiryolu ve ekspres seçenekleriyle hesaplanır. Damping ve korunma önlemleri, ÖTV ve tekstil, deri ürünlerinde TAREKS bütün kodlar için işlendi. Riskler şimdilik yalnızca dokuma giyimde (fasıl 62) ayrıntılı.')+
+   item('Ne kadar güvenilir','','','GV, İGV, damping, korunma ve ÖTV resmi dosyalardan doğrulandı. KDV yalnızca giyimde (fasıl 61 ve 62) doğrulandı, diğer kodlarda genel oran gösterilir. Gözetim, izin belgeleri ve tekstil dışı TAREKS henüz işlenmedi. Navlun bölgeye, taşıma şekline, hacme ve ağırlığa göre hesaplanır. Asya deniz yolu haftalık piyasa endeksinden gelir, diğer bölgeler kaynaksız tahmindir ve "Kaba tahmin" diye işaretlidir. Kesin kod ve tutar için müşavirine ya da Bağlayıcı Tarife Bilgisi başvurusuna güven.')]
 };
 function openLayer(name,keep){
   if(!LAYERS[name])return;if(!cur&&!['kayitlilar','hakkinda'].includes(name))return;

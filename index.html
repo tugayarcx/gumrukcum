@@ -666,16 +666,17 @@ function drawChips(){
 /* ARAMA: kelime bazlı eşleşme (ek toleranslı), günlük dil sözlüğü, başlık/yaprak ağırlıklı sıralama */
 const fold=s=>s.toLocaleLowerCase('tr-TR').replace(/[ıîİ]/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/[üû]/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/â/g,'a');
 const toks=s=>fold(s).split(/[^a-z0-9]+/).filter(Boolean);
+const toksQ=s=>toks(fold(s).replace(/([a-z0-9])-(?=[a-z0-9])/g,'$1'));
 const SUF=/^(l[ae]r)?(i|u|[sy][iu]|l[iu]|[iu]n|n[iu]n|[dt][ae]n?|a|e|y[ae]|l[iu]k|c[iu]|s[iu]z)*$/;
 const STOP=new Set(['ve','veya','ile','icin','bir','bu','gibi','olan','adet','urun','urunu','urunleri','ithal','ithalat','almak','getirmek','istiyorum','fiyat','gtip','kodu','kod']);
-const MOD=new Set(['erkek','kadin','bayan','cocuk','bebek','kiz','unisex','elektrikli','akilli','bluetooth','kablosuz','kablolu','pamuk','pamuklu','deri','suni','sentetik','plastik','ahsap','metal','celik','paslanmaz','cam','orme','dokuma','yun','yunlu','ipek','keten','polyester','naylon','yeni','kullanilmis','ikinci','el','mini','buyuk','kucuk','tasinabilir','sarjli','led','spor','outdoor','kislik','yazlik','su','gecirmez']);
+const MOD=new Set(['pro','max','plus','ultra','lite','note','air','fe','neo','prime','edge','slim','series','gen','erkek','kadin','bayan','cocuk','bebek','kiz','unisex','elektrikli','akilli','bluetooth','kablosuz','kablolu','pamuk','pamuklu','deri','suni','sentetik','plastik','ahsap','metal','celik','paslanmaz','cam','orme','dokuma','yun','yunlu','ipek','keten','polyester','naylon','yeni','kullanilmis','ikinci','el','mini','buyuk','kucuk','tasinabilir','sarjli','led','spor','outdoor','kislik','yazlik','su','gecirmez']);
 /* 0 tam, 1 ekli biçim (telefon ~ telefonlar), 2 yazarken önek; -1 yok */
 function wm(q,w,loose){if(w===q)return 0;
   if(w.length>q.length){if(w.startsWith(q)){if(q.length>=3&&SUF.test(w.slice(q.length)))return 1;if(loose)return 2}return -1}
   return !loose&&w.length>=4&&q.startsWith(w)&&SUF.test(q.slice(w.length))?1:-1}
 /* Günlük dil → tarife pozisyonu: veritabanındaki urun_esleme.csv'den gelir (data.json rules.a) */
 let ALIAS=[];
-function loadAlias(A){ALIAS=(A||[]).map(x=>({label:x[0],keys:[x[0],...x[1]].map(toks).filter(k=>k.length),pre:x[2].map(p=>p.replace(/\./g,'')),hint:x[3]||{}}))}
+function loadAlias(A){ALIAS=(A||[]).map(x=>({label:x[0],keys:[x[0],...x[1]].map(toksQ).filter(k=>k.length),pre:x[2].map(p=>p.replace(/\./g,'')),hint:x[3]||{}}))}
 const segCache=new Map();
 function segTok(s){let v=segCache.get(s);if(!v){v=toks(s.replace(/\[[^\]]*\]/g,''));segCache.set(s,v)}return v}
 function prep(r){r.sg=segs(r.t);r.S=r.sg.map(segTok);r.leaf=r.S[r.S.length-1];r.parts=r.leaf.some(w=>/^(aksam|parca)/.test(w))?1:0}
@@ -693,8 +694,8 @@ function textSearch(Q,loose,pool){
     if(ok)out.push([sc+r.parts*8+Math.min(r.t.length,400)/400,r])}
   out.sort((a,b)=>a[0]-b[0]||(a[1].c<b[1].c?-1:1));return out.map(x=>x[1])}
 function aliasFor(Q){let best=null;
-  for(const a of ALIAS)for(const K of a.keys){if(K.length>Q.length)continue;const used=new Set();
-    if(K.every(k=>{const i=Q.findIndex((q,j)=>!used.has(j)&&wm(k,q)>=0);if(i<0)return false;used.add(i);return true})&&(!best||K.length>best.n))best={a,n:K.length,rest:Q.filter((q,j)=>!used.has(j))}}
+  for(const a of ALIAS)for(const K of a.keys){if(K.length>Q.length)continue;const used=new Set();let ex=0;
+    if(K.every(k=>{let i=Q.findIndex((q,j)=>!used.has(j)&&q===k);if(i>=0)ex++;else i=Q.findIndex((q,j)=>!used.has(j)&&wm(k,q)>=0);if(i<0)return false;used.add(i);return true})&&(!best||K.length>best.n||(K.length===best.n&&ex>best.ex)))best={a,n:K.length,ex,rest:Q.filter((q,j)=>!used.has(j))}}
   return best}
 function aliasRows(a){const out=[];a.pre.forEach((p,pi)=>{for(const r of ROWS)if(r.d.startsWith(p))out.push([pi,r])});return out}
 /* Arama çekirdeği: {guide} ya da {al, main (sözlükten gelen kodlar), more (metin eşleşmeleri)} */
@@ -702,9 +703,9 @@ function search(q,loose){
   const n=norm(q),d=digits(n);
   if(/^\d{2,}$/.test(d))return{main:ROWS.filter(r=>r.d.startsWith(d)).slice(0,400),more:[]};
   if(!loose)for(const g of GUIDE){if(g.k.some(k=>n.includes(k))){const c=g.c.filter(c=>BY[c[0]]);if(c.length)return{guide:c,main:[],more:[]}}}
-  const Q=toks(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length)return{main:[],more:[]};
+  const Q=toksQ(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length)return{main:[],more:[]};
   let main=[];const al=aliasFor(Q);
-  if(al){const rows=aliasRows(al.a),rest=al.rest,memo=rest.map(()=>new Map());
+  if(al){const rows=aliasRows(al.a),rest=al.rest.filter(w=>!/^\d+$/.test(w)&&textSearch([w],false).length),memo=rest.map(()=>new Map());
     const hit=r=>rest.reduce((s,w,k)=>s+(r.S.some(sg=>segHit(w,sg,false,memo[k]))?1:0),0);
     const sc=rows.map(([pi,r])=>[hit(r),pi,r]);const top=Math.max(0,...sc.map(x=>x[0]));
     if(!rest.length||top>0||rest.every(w=>MOD.has(w))){

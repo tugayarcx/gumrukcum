@@ -1,10 +1,16 @@
-import csv,json,collections,os
-V='/mnt/project-files/gumruk/veritabani/veri/'
+"""Veritabanı CSV'lerinden app'in veri paketini üretir: data.json (rows, rules, meta) ve ulkeler.js.
+
+Kullanım:  python3 tools/gen.py [veri klasörü]      (çıktı: bulunduğun klasöre)
+meta, paketin kimlik kartıdır: sürüm, üretim tarihi, geçerlilik bitişi, kaynak dosya tarihleri, kayıt sayıları.
+App bunu okuyup verinin yaşını kendisi denetler (cekirdek.js veriDurumu).
+"""
+import csv,json,collections,os,sys,hashlib
+V=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else '/mnt/project-files/gumruk/veritabani/veri/'
 rd=lambda f:list(csv.DictReader(open(V+f,encoding='utf-8')))
 g=rd('gtip.csv')
 rates=collections.defaultdict(lambda: collections.defaultdict(dict))
 for x in rd('vergi_orani.csv'):
-    if x['kapsam']=='kod': rates[x['gtip']][x['vergi_turu']][x['rejim_sutunu']]=x
+    if x['kapsam']=='kod' and x['dogrulama_durumu']!='eskimis': rates[x['gtip']][x['vergi_turu']][x['rejim_sutunu']]=x   # yıllık oranlar tarihle düşmez: yaşını app denetler (meta.gecerlilik_bit)
 def num(x):
     try: return float(x['oran']) if x['birim']=='%' else None
     except: return None
@@ -74,15 +80,31 @@ if os.path.exists(V+'urun_esleme.csv'):
 NJ=V.replace('veri/','')+'navlun.json'
 NV=json.load(open(NJ,encoding='utf-8')) if os.path.exists(NJ) else None
 rules=json.dumps({'s':S,'z':Z,'o':O,'k':K,'a':A,'p':P,'px':PX,'n':NV},ensure_ascii=False,separators=(',',':'))
+rows_txt=',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)
+# Kimlik kartı: app verinin yaşını ve geçerliliğini buradan okur. Geçerlilik bitişi = GV/İGV satırlarının en erken bitişi.
+vo=[x for x in rd('vergi_orani.csv') if x['vergi_turu'] in('GV','IGV') and x['kapsam']=='kod']
+kay={x['kaynak_id']:x for x in rd('kaynak.csv')}
+kul=collections.Counter(x['kaynak_id'] for f in('vergi_orani.csv','ozel_sart.csv','ek_pay.csv') if os.path.exists(V+f) for x in rd(f)
+                        if x['dogrulama_durumu']!='eskimis' and not(x.get('gecerlilik_bit') and x['gecerlilik_bit']<today))
+ozet=hashlib.sha256((rows_txt+rules).encode('utf-8')).hexdigest()
+meta={'surum':today.replace('-','.')+'-'+ozet[:7],'uretim':today,'ozet':ozet,
+      'tarife_yili':int(min(x['gecerlilik_bas'] for x in vo if x['gecerlilik_bas'])[:4]),
+      'gecerlilik_bit':min(x['gecerlilik_bit'] for x in vo if x['gecerlilik_bit']),
+      'son_dogrulama':max(x['son_dogrulama'] for x in vo),
+      'kaynak':[{'id':k,'ad':kay[k]['ad'],'tarih':kay[k]['son_degisiklik'] or kay[k]['yayim_tarihi'],'kayit':n} for k,n in sorted(kul.items()) if k in kay],
+      'sayi':{'kod':len(out),'sart':len(S),'otv':len(O),'kdv':len(K),'ek_pay':len(P),'sozluk':len(A)}}
 with open('data.json','w',encoding='utf-8') as f:
-    f.write('{"rows":[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n],\n"rules":'+rules+'}')
+    f.write('{"meta":'+json.dumps(meta,ensure_ascii=False,separators=(',',':'))+',\n"rows":[\n'+rows_txt+'\n],\n"rules":'+rules+'}')
 cols=collections.defaultdict(list)
 for x in rd('sutun_ulke.csv'):
     cols[x['ulke_kodu']].append([x['sutun_kodu'],[h for h in x['haric_onekler'].split(',') if h]])
 sut={x['sutun_kodu']:x['ad'] for x in rd('sutun.csv')}
 C=[{'k':x['ulke_kodu'],'n':x['ulke_adi'],'s':cols.get(x['ulke_kodu'],[])} for x in rd('ulke_grubu.csv')]
 XC={'Brezilya':'BR','Hindistan':'IN','Japonya':'JP','Rusya':'RU','Tayland':'TH','Tayvan':'TW','ABD':'US','Vietnam':'VN','Hong Kong':'HK','Kanada':'CA','Avustralya':'AU','Meksika':'MX','Arjantin':'AR','Ukrayna':'UA','Azerbaycan':'AZ','Kazakistan':'KZ','Güney Afrika':'ZA','Yeni Zelanda':'NZ'}  # sütunu olmayan ama önlemlerde geçen ülkeler
-json.dump({'c':C,'s':sut,'x':XC},open('countries.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-print(len(out),os.path.getsize('data.json'),os.path.getsize('countries.json'))
+cdb=json.dumps({'c':C,'s':sut,'x':XC},ensure_ascii=False,separators=(',',':'))
+# Ülke → tercihli sütun eşlemesi. App ve testler aynı dosyayı yükler (elle yapıştırma yok).
+open('ulkeler.js','w',encoding='utf-8').write('/* gen.py üretir, elle düzenleme. */\nvar CDB='+cdb+';\nif(typeof module!=="undefined")module.exports=CDB;\n')
+if os.path.exists('countries.json'): open('countries.json','w',encoding='utf-8').write(cdb)   # eski düzenle uyum
+print(len(out),os.path.getsize('data.json'),os.path.getsize('ulkeler.js'),meta['surum'],'geçerlilik',meta['gecerlilik_bit'])
 print(', '.join(x['n'] for x in C))
 print([x for x in C if x['k'] in('BD','VN','DE','CN','US')])

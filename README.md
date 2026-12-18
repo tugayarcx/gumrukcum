@@ -8,14 +8,46 @@ Yaklaşık hesaptır. Beyandan önce gümrük müşavirine doğrulatılmalıdır
 
 | Dosya | Ne işe yarar |
 |---|---|
-| `index.html` | Uygulamanın tamamı (arayüz ve mantık, tek dosya) |
-| `data.json` | 15.812 GTİP kodu: tanım, Diğer Ülkeler GV ve İGV oranı, farklı olan ülke sütunları |
+| `index.html` | Arayüz. Yalnızca gösterir; fişteki rakamları kendisi hesaplamaz |
+| `cekirdek.js` | Hesap çekirdeği: oranlar, şartlar, fişin bütün kalemleri, fişin öz denetimi ve veri yaşı. Ekrana dokunmaz, testler de aynı dosyayı çalıştırır |
+| `data.json` | Veri paketi: 15.812 GTİP kodu, oranlar, şartlar ve paketin kimlik kartı (`meta`: sürüm, üretim tarihi, geçerlilik bitişi, kaynak dosya tarihleri) |
+| `ulkeler.js` | Ülke → tercihli oran sütunu eşlemesi |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Telefona uygulama olarak kurulabilmesi ve çevrimdışı açılması için |
-| `tools/gen.py` | `data.json` ve ülke listesini veritabanı CSV'lerinden yeniden üretir |
+| `tools/gen.py` | `data.json` ve `ulkeler.js` dosyalarını veritabanı CSV'lerinden üretir |
+| `tests/` | Kontrol kapıları (aşağıda) |
+
+## Kontrol kapıları
+
+Kural: kanıtı olmayan rakam ve sürüm yayına çıkmaz. Hepsi tek komutla çalışır:
+
+```
+sh tests/calistir.sh [veritabanı klasörü]
+```
+
+| Kapı | Dosya | Neyi sınar |
+|---|---|---|
+| K1 Veri | `tests/fark.py`, `tests/altin.js` | Yeni paket yayındakine göre ne kadar değişti; pakette eksi ya da aşırı oran, çift kod var mı |
+| K2 Hesap | `tests/altin.js`, `tests/altin-fisler.json` | Altın fişler: oranı resmi dosyadan elle okunmuş, tutarı elle hesaplanmış örnek fişler. Çekirdek hepsini kuruşu kuruşuna vermek zorunda |
+| K2 Hesap | `tests/capraz.py`, `tests/dok.js` | Çapraz hesap: bütün kodlar × bütün ülkeler, veritabanı CSV'lerinden bağımsız yazılmış ikinci bir hesapla karşılaştırılır |
+| K3 Arama | veritabanındaki `arama_olc.py --kayitsiz` | Günlük ürün adı doğru koda gidiyor mu (ilk üçte en az %99, öncekinden düşük değil) |
+| K4 Arayüz | `tests/arayuz.js` | Gerçek tarayıcıda telefon ve masaüstü: yazarak sorma, ekrandaki rakam ile çekirdeğin rakamı, süresi dolmuş veri uyarısı, tutarsız fişin gösterilmemesi, taşma, konsol hatası |
+
+Çapraz hesap ve arama ölçümü veritabanı klasörünü ister; yoksa atlanır ve betik bunu açıkça yazar.
+
+Bulunan her hata bir teste dönüşür: düzeltme, hatayı yakalayan altın fiş ya da kontrol eklenmeden tamamlanmış sayılmaz.
+
+App çalışırken de kendini denetler: veri paketinin geçerlilik bitişi geçmişse oranları "Doğrulandı" diye göstermez ve fişe uyarı yazar; bir fişin kalemleri toplamı vermiyorsa rakam göstermez.
 
 ## Veriyi güncellemek
 
-Kaynak veri, resmi Ticaret Bakanlığı dosyalarından kurulan ayrı bir veritabanıdır (`veritabani/veri/*.csv`). `tools/gen.py` içindeki `V` yolunu o klasöre çevirip çalıştırınca `data.json` ve `countries.json` oluşur. `countries.json` içeriği `index.html` içindeki `CDB` sabitine yapıştırılır.
+Kaynak veri, resmi Ticaret Bakanlığı ve Gelir İdaresi dosyalarından kurulan ayrı bir veritabanıdır (`veritabani/veri/*.csv`).
+
+```
+python3 tools/gen.py [veri klasörü]     # data.json ve ulkeler.js
+sh tests/calistir.sh                    # bütün kapılar
+```
+
+Altın fişler bir tarife yılına bağlıdır. Yeni yılın dosyaları yüklenince `tests/altin.js` bunu fark eder ve fişlerin yeni resmi dosyalardan yeniden doğrulanmasını ister.
 
 ## Telefona kurmak
 

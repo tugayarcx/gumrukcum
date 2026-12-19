@@ -8,6 +8,7 @@
  *   GC.duty(row, mense)             → {g, i, pref, col}        uygulanacak GV ve İGV oranı
  *   GC.extras(row, mense)           → şartlar, ÖTV, ek paylar, damping, eksik kalemler (gaps)
  *   GC.kdv(row, X)                  → {oran, ok, tekstil}
+ *   GC.tekstil(kod)                 → kod tekstil fasıllarında mı (kural veritabanından)
  *   GC.fis(row, mense, {V, fr, dest, tercihsiz})  → fişin bütün kalemleri (USD)
  *   GC.denetle(fis)                 → [] ise fiş tutarlı; değilse sorunların listesi (arayüz fişi göstermez)
  *   GC.veriDurumu(meta, bugun)      → verinin yaşı ve geçerliliği
@@ -15,7 +16,7 @@
 (function (kok) {
   'use strict';
   const digits = s => s.replace(/[.\s-]/g, '');
-  let RULES = {s: [], z: [], o: [], k: [], a: [], p: [], px: []}, CDB = {c: [], s: {}, x: {}};
+  let RULES = {s: [], z: [], o: [], k: [], a: [], p: [], px: [], h: {kdv: [], tekstil: []}}, CDB = {c: [], s: {}, x: {}};
 
   function kur(rules, cdb) { if (rules) RULES = rules; if (cdb) CDB = cdb; }
 
@@ -56,18 +57,15 @@
     if (due.length === 1 && ot.length === 1 && due[0][2] === '%') {
       const x = due[0];
       if (x[1] != null) otr = x[1];
-      else {
-        const segs = x[3].split('|').slice(1).join('|').split(';'),
-          v = segs.map(t => (t.match(/%:\s*([\d.,]+)/) || [])[1]).filter(Boolean).map(t => parseFloat(t.replace(',', '.')));
-        if (v.length && segs.every(t => /matrah|diğerleri/i.test(t))) { otr = Math.max(...v); otMax = true; } else otGap = true;
-      }
+      else if (typeof x[5] === 'number') { otr = x[5]; otMax = true; }   /* dilimli: en yüksek dilimi paket üretilirken gen.py okur */
+      else otGap = true;
     } else if (due.length) otGap = true;
     /* Ek paylar: tür başına (k kültür payı, t TRT bandrolü) en özel önek. */
     const ekA = RULES.p.filter(x => d.startsWith(x[0]) && !(x[6] || []).some(h => d.startsWith(h))),
       ek = ['k', 't'].map(t => { const a = ekA.filter(x => x[3] === t); if (!a.length) return null; const mx = Math.max(...a.map(x => x[0].length)); return a.find(x => x[0].length === mx); }).filter(Boolean),
       px = RULES.px.filter(x => d.startsWith(x[0])).map(x => x[1]);
     /* Damping: bütün satırlar CIF yüzdesiyse en yükseği fişe girer; biri bile maktuysa eksik kalem. */
-    const dm = on('DAMPING').map(x => { const m = RULES.z[x[3]].match(/:\s*%\s*([\d.,]+)\s*\(CIF\)/); return m ? parseFloat(m[1].replace(',', '.')) : null; }),
+    const dm = on('DAMPING').map(x => typeof x[7] === 'number' ? x[7] : null),   /* CIF yüzdesi: gen.py metinden okur, burada metin çözülmez */
       dmr = dm.length && dm.every(v => v != null) ? Math.max(...dm) : 0;
     const gaps = [];
     if (otGap) gaps.push('ÖTV');
@@ -78,10 +76,14 @@
     return {by, on, ot, due, otr, otMax, otGap, ek, px, gaps, dmr, kd};
   }
 
-  /* KDV: listede satırı varsa o; yoksa tekstilde (fasıl 50-63) %10, diğerlerinde genel oran %20 ve "doğrulanmadı". */
+  /* Fasıl, veritabanındaki tekstil fasılları kuralına giriyor mu (veri/hesap_kurali.csv TEKSTIL_FASLI). */
+  function tekstil(kod) { const ch = +kod.slice(0, 2); return ((RULES.h || {}).tekstil || []).some(a => ch >= a[0] && ch <= a[1]); }
+
+  /* KDV: listede satırı varsa o ve "doğrulandı"; yoksa veritabanındaki varsayılan kural (en dar fasıl aralığı) ve "doğrulanmadı".
+   * Kural da yoksa oran uydurulmaz: NaN döner, denetle() fişi göstertmez. */
   function kdv(r, X) {
-    const ch = +r.c.slice(0, 2), tekstil = ch >= 50 && ch <= 63;
-    return {oran: X.kd ? X.kd[1] : tekstil ? 10 : 20, ok: !!X.kd && !X.kd[4], tekstil};
+    const ch = +r.c.slice(0, 2), v = ((RULES.h || {}).kdv || []).find(a => ch >= a[0] && ch <= a[1]);
+    return {oran: X.kd ? X.kd[1] : v ? v[2] : NaN, ok: !!X.kd && !X.kd[4], tekstil: tekstil(r.c)};
   }
 
   /* Tek fiş. V mal bedeli, fr gümrük kıymetine eklenen navlun+sigorta, dest Türkiye'deki varış masrafı (USD).
@@ -124,7 +126,7 @@
     return {var: true, gecerli: kalan >= 0, kalan, yas, bayat: yas != null && yas > 45, bitis: meta.gecerlilik_bit, yil: meta.tarife_yili};
   }
 
-  const GC = {kur, mense, duty, extras, kdv, fis, denetle, veriDurumu, digits};
+  const GC = {kur, mense, duty, extras, kdv, tekstil, fis, denetle, veriDurumu, digits};
   kok.GC = GC;
   if (typeof module !== 'undefined') module.exports = GC;
 })(typeof window !== 'undefined' ? window : globalThis);

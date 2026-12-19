@@ -52,6 +52,10 @@ node tests/canli.js                     # ana dala girdikten birkaç dakika sonr
 
 Telefon sürümü ana daldan kendiliğinden yayınlanır. Arayüz ya da veri değişen her sürümde `sw.js` içindeki önbellek adı artırılır. `tests/canli.js` çıkış kodu: 0 geçti, 1 kaldı, 3 adrese ulaşılamadı.
 
+## Navlun
+
+Fiş ve çarpan yalnızca resmi vergileri sayar. Navlun, kullanıcı kendi teklifini girdiğinde fişe girer; o zaman vergiler navlun dahil yeniden hesaplanır. Piyasa verisinden türetilen navlun tahmini fişe karışmaz, yalnızca Navlun katmanında "kaba tahmin" olarak durur.
+
 ## Veriyi güncellemek
 
 Kaynak veri, resmi Ticaret Bakanlığı ve Gelir İdaresi dosyalarından kurulan ayrı bir veritabanıdır (`veritabani/veri/*.csv`).

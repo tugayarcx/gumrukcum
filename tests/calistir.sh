@@ -14,7 +14,8 @@ if [ -d "$VT/veri" ]; then
   kapi "K3 Arama: günlük ürün adı → doğru kod" python3 "$VT/araclar/arama_olc.py" "$PWD" --kayitsiz
 else atlanan="$atlanan çapraz-hesap arama-ölçümü"; fi
 kapi "K4 Arayüz: tarayıcıda telefon ve masaüstü senaryoları" node tests/arayuz.js
+kapi "K4 Arayüz: Claude içindeki sürüm aynı kaynaktan üretiliyor" python3 tools/claude-surumu.py "${TMPDIR:-/tmp}/gumrukcum-claude"
 echo; [ -n "$atlanan" ] && echo "ATLANAN:$atlanan (veritabanı ya da git geçmişi yok)"
-if [ $kalan -eq 0 ] && [ -z "$atlanan" ]; then echo "SONUÇ: bütün kapılar geçti."; exit 0; fi
+if [ $kalan -eq 0 ] && [ -z "$atlanan" ]; then echo "SONUÇ: bütün kapılar geçti. Yayından sonra: node tests/canli.js"; exit 0; fi
 if [ $kalan -eq 0 ]; then echo "SONUÇ: çalışan kapılar geçti, ama atlanan var. Yayın için hepsi çalışmalı."; exit 3; fi
 echo "SONUÇ: $kalan kapı kaldı. Yayınlama."; exit 1

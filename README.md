@@ -31,12 +31,26 @@ sh tests/calistir.sh [veritabanı klasörü]
 | K2 Hesap | `tests/capraz.py`, `tests/dok.js` | Çapraz hesap: bütün kodlar × bütün ülkeler, veritabanı CSV'lerinden bağımsız yazılmış ikinci bir hesapla karşılaştırılır |
 | K3 Arama | veritabanındaki `arama_olc.py --kayitsiz` | Günlük ürün adı doğru koda gidiyor mu (ilk üçte en az %99, öncekinden düşük değil) |
 | K4 Arayüz | `tests/arayuz.js` | Gerçek tarayıcıda telefon ve masaüstü: yazarak sorma, ekrandaki rakam ile çekirdeğin rakamı, süresi dolmuş veri uyarısı, tutarsız fişin gösterilmemesi, taşma, konsol hatası |
+| K4 Arayüz | `tools/claude-surumu.py` | Claude içinde açılan sürüm aynı kaynaktan üretilebiliyor mu (beklenen satırlar yerinde değilse üretmez) |
+| K5 Yayın sonrası | `tests/canli.js` | Canlı adresteki dosyalar depodakiyle bayt bayt aynı mı, sayfa telefonda açılıyor mu, canlı sayfa altın fişleri doğru veriyor mu |
 
 Çapraz hesap ve arama ölçümü veritabanı klasörünü ister; yoksa atlanır ve betik bunu açıkça yazar.
 
 Bulunan her hata bir teste dönüşür: düzeltme, hatayı yakalayan altın fiş ya da kontrol eklenmeden tamamlanmış sayılmaz.
 
 App çalışırken de kendini denetler: veri paketinin geçerlilik bitişi geçmişse oranları "Doğrulandı" diye göstermez ve fişe uyarı yazar; bir fişin kalemleri toplamı vermiyorsa rakam göstermez.
+
+## Yayın
+
+Tek kaynak bu depodur; iki hedef vardır.
+
+```
+sh tests/calistir.sh                    # bütün kapılar geçmeli
+python3 tools/claude-surumu.py          # Claude içindeki sürüm: cikti/claude/
+node tests/canli.js                     # ana dala girdikten birkaç dakika sonra: canlı adres kontrolü
+```
+
+Telefon sürümü ana daldan kendiliğinden yayınlanır. Arayüz ya da veri değişen her sürümde `sw.js` içindeki önbellek adı artırılır. `tests/canli.js` çıkış kodu: 0 geçti, 1 kaldı, 3 adrese ulaşılamadı.
 
 ## Veriyi güncellemek
 

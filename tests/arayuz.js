@@ -53,6 +53,20 @@ let URL;
       bak(ad + ' · ' + s.ad, s.lines.includes(s.gv) && s.lines.includes(s.igv), 'fiş satırlarında GV/İGV tutarı çekirdekle aynı değil');
       bak(ad + ' · ' + s.ad, s.eksik === s.kirmizi && s.eksik === s.total.includes('en az'), 'eksik kalemli fiş "en az" ve kırmızı gösterilmiyor (ya da tam fiş kırmızı)');
     }
+    /* Navlun: piyasa tahmini fişe ve çarpana girmez; yalnız kullanıcının teklifi girer */
+    const nv = await pg.evaluate(() => { org = origin('Çin'); show(['6210.20.00.00.00', 'Yelken ceketi', ''], ''); const T = id => document.getElementById(id).textContent;
+      const once = {fr: cur.mid.fr, dest: cur.mid.dest, mult: cur.mid.mult, plain: T('plain'), lines: T('lines'), totlab: T('totlab'), tile: T('t-navlun'), tahmin: !!(cur.nv && cur.nv.sec)};
+      openLayer('navlun'); once.katman = document.body.innerText; closeLayer();
+      const o = ensureOrder(); o.quote = {fr: 800, ds: null}; calc();
+      const sonra = {fr: cur.mid.fr, dest: cur.mid.dest, mult: cur.mid.mult, lines: T('lines'), plain: T('plain'), beklenen: GC.fis(cur.r, org, {V: cur.mid.V, fr: 800, dest: 0}).mult};
+      orders = orders.filter(x => x.id !== o.id); cur.order = null; ostore(); calc();
+      return {once, sonra, geri: cur.mid.fr}; });
+    bak(ad + ' · navlun', nv.once.fr === 0 && nv.once.dest === 0, `teklif yokken fişe navlun girdi (${nv.once.fr}, ${nv.once.dest})`);
+    bak(ad + ' · navlun', nv.once.plain.includes('navlun hariç') && nv.once.totlab.includes('navlun hariç'), 'fişte "navlun hariç" yazmıyor');
+    bak(ad + ' · navlun', nv.once.lines.includes('Fişte yok'), 'navlun satırı "Fişte yok" demiyor');
+    bak(ad + ' · navlun', !nv.once.tahmin || (nv.once.tile.includes('fişte yok') && nv.once.katman.includes('fişe ve çarpana girmez')), 'tahmin "fişe girmez" diye ayrılmamış');
+    bak(ad + ' · navlun', nv.sonra.fr === 800 && Math.abs(nv.sonra.mult - nv.sonra.beklenen) < 1e-9 && nv.sonra.mult > nv.once.mult && nv.sonra.lines.includes('Senin teklifin'), 'girilen teklif fişe girmedi');
+    bak(ad + ' · navlun', nv.geri === 0, 'teklif silinince fiş navlun hariç haline dönmedi');
     /* Katmanlar açılıyor mu */
     for (const k of ['vergiler', 'sartlar', 'riskler', 'navlun', 'kaynaklar']) {
       const ok = await pg.evaluate(k => { openLayer(k); const t = document.body.innerText; closeLayer(); return t.length > 0 && layer === null; }, k);

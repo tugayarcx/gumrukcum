@@ -1,5 +1,5 @@
 // Önce ağdan dener, bağlantı yoksa son kaydedilen sürümü açar. Böylece veri hep günceldir, çevrimdışıyken de uygulama açılır.
-const CACHE = 'gumrukcum-v14';
+const CACHE = 'gumrukcum-v15';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

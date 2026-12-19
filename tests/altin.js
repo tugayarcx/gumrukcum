@@ -36,6 +36,16 @@ for (const f of A.fisler) {
   bak('öz denetim', GC.denetle(Object.assign({}, s, {igv: -5, tot: s.tot - s.igv - 5})).length > 0, 'eksi kalemi yakalamadı');
   bak('öz denetim', GC.denetle(Object.assign({}, s, {tot: 9000, mult: 0.9, multK: 0.99, gv: 0, igv: 0, fr: 0, dest: 0, V: 10000})).length > 0, 'mal bedelinden küçük toplamı yakalamadı'); }
 
+/* Genel kurallar veriden geliyor mu: kural silinirse oran uydurulmaz, fiş gösterilmez */
+{ const r = BY['6210.20.00.00.00'], y = BY['8450.19.00.00.11'];
+  bak('genel kurallar', D.rules.h && D.rules.h.kdv.length >= 2 && D.rules.h.tekstil.length >= 1, 'pakette KDV varsayılanı ya da tekstil fasılları yok');
+  bak('genel kurallar', GC.tekstil('6210.20.00.00.00') && !GC.tekstil('8517.13.00.00.19'), 'tekstil fasılları yanlış');
+  bak('genel kurallar', D.rules.s.filter(x => x[0] === 'DAMPING' && x[4] === 'uygulanir').every(x => x.length === 8), 'uygulanan damping satırında okunmuş oran alanı yok');
+  GC.kur(Object.assign({}, D.rules, {h: {kdv: [], tekstil: []}}), CDB);
+  const s = GC.fis(y, GC.mense('CN'), A.girdi);
+  bak('genel kurallar', GC.denetle(s).length > 0, 'KDV kuralı yokken fiş yine de tutarlı sayıldı');
+  GC.kur(D.rules, CDB); }
+
 /* Veri yaşı: geçerlilik bitişi günü hâlâ geçerli, ertesi gün değil */
 { const m = {gecerlilik_bit: '2026-12-31', uretim: '2026-12-18', tarife_yili: 2026};
   bak('veri yaşı', GC.veriDurumu(m, '2026-12-31').gecerli === true && GC.veriDurumu(m, '2026-12-31').kalan === 0, 'son gün geçerli sayılmadı');

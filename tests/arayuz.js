@@ -30,6 +30,8 @@ let URL;
     const {ctx, pg, hata} = await ac(b, boyut);
     bak(ad, await pg.evaluate("typeof find==='function' && typeof GC==='object' && !!META"), 'find(), çekirdek ya da kimlik kartı yüklenmedi');
     bak(ad, /\d\d\.\d\d\.\d{4}/.test(await pg.textContent('#ddate')), 'açılışta veri tarihi yazmıyor');
+    /* Üst satır (logo, veri tarihi) kesilmemeli: bir CSS sınıf çakışması yüksekliğini 6 px'e indirmişti */
+    bak(ad, await pg.evaluate(() => [...document.querySelectorAll('.inner.bar')].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 30 && getComputedStyle(e).overflow === 'visible')), 'üst satır kesik görünüyor');
     /* Yazarak sor: ürün adı + ülke → (gerekirse seçim) → fiş */
     await pg.fill('#o', 'Çin'); await pg.fill('#q', 'yelken ceketi'); await pg.press('#q', 'Enter');
     for (let i = 0; i < 4 && await pg.getAttribute('body', 'data-step') === 'netlestir'; i++) { await pg.click('#cands button >> nth=0'); await pg.waitForTimeout(150); }

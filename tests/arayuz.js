@@ -53,6 +53,17 @@ let URL;
       bak(ad + ' · ' + s.ad, s.lines.includes(s.gv) && s.lines.includes(s.igv), 'fiş satırlarında GV/İGV tutarı çekirdekle aynı değil');
       bak(ad + ' · ' + s.ad, s.eksik === s.kirmizi && s.eksik === s.total.includes('en az'), 'eksik kalemli fiş "en az" ve kırmızı gösterilmiyor (ya da tam fiş kırmızı)');
     }
+    /* Sade fiş: ilk bakışta çarpan, kısa fiş, toplam ve tek alan; gerisi "Ayrıntıları göster" ile açılır */
+    const gor = () => pg.evaluate(() => { const v = id => { const e = typeof id === 'string' ? document.querySelector(id) : id; return !!e && e.offsetParent !== null; };
+      return {mult: v('#mult'), lines: v('#lines'), total: v('#total'), val: v('#val'), pie: v('#pie'), vol: v('#vol'), todo: v('#todo'), katman: v('.side>.rowbtn[data-layer="vergiler"]'), uyari: [...document.querySelectorAll('#warns .rowbtn')].filter(v).length, ayr: v('#ayr')}; });
+    await pg.evaluate(() => { org = origin('Çin'); show(['6210.20.00.00.00', 'Yelken ceketi', ''], ''); });
+    let g = await gor();
+    bak(ad + ' · sade', g.mult && g.lines && g.total && g.val && g.ayr, 'sade fişte çarpan, satırlar, toplam ya da mal bedeli görünmüyor');
+    bak(ad + ' · sade', !g.pie && !g.vol && !g.todo && !g.katman && g.uyari <= 2, 'sade fişte ayrıntılar gizlenmemiş');
+    await pg.click('#ayr'); g = await gor();
+    bak(ad + ' · sade', g.pie && g.vol && g.katman, '"Ayrıntıları göster" ayrıntıları açmadı');
+    bak(ad + ' · sade', await tasma(pg) <= 0, 'ayrıntılar açıkken yatay taşma var');
+    await pg.click('#ayr'); g = await gor(); bak(ad + ' · sade', !g.pie && !g.katman, '"Ayrıntıları gizle" çalışmadı');
     /* Navlun: piyasa tahmini fişe ve çarpana girmez; yalnız kullanıcının teklifi girer */
     const nv = await pg.evaluate(() => { org = origin('Çin'); show(['6210.20.00.00.00', 'Yelken ceketi', ''], ''); const T = id => document.getElementById(id).textContent;
       const once = {fr: cur.mid.fr, dest: cur.mid.dest, mult: cur.mid.mult, plain: T('plain'), lines: T('lines'), totlab: T('totlab'), tile: T('t-navlun'), tahmin: !!(cur.nv && cur.nv.sec)};

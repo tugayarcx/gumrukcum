@@ -255,6 +255,12 @@ kbd{font:700 .68rem/1 var(--body);border:1px solid var(--line);border-radius:6px
 .cta .arr{flex:none;width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-content:center;transition:transform .25s var(--spring)}
 .cta:hover{transform:translateY(-2px)}.cta:hover .arr{transform:translateX(3px)}.cta:active{transform:scale(.98)}
 .disc{font:600 .74rem/1.5 var(--body);color:var(--ink3);padding:0 6px}
+/* Sade fiş: ilk bakışta yalnız çarpan, kısa fiş ve en önemli uyarılar. Gerisi "Ayrıntıları göster" ile açılır. */
+#sonuc.sade .split .sh,#sonuc.sade .pie,#sonuc.sade #range,#sonuc.sade #stamp,#sonuc.sade #kdv,#sonuc.sade #hint,#sonuc.sade .fields .field:not(:first-child),#sonuc.sade #todo,#sonuc.sade .side>.rowbtn,#sonuc.sade .side>.ayrb,#sonuc.sade #warns .rowbtn:nth-child(n+3){display:none}
+#sonuc.sade .fields{grid-template-columns:1fr}
+#sonuc.sade .lines .ln{cursor:default}
+.ayrbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:var(--s2);border:0;border-radius:99px;padding:14px 20px;background:#fff;color:var(--accent);font:700 .92rem var(--body);box-shadow:var(--shadow2);cursor:pointer;transition:transform .25s var(--spring)}
+.ayrbtn:active{transform:scale(.97)}
 
 @media (min-width:1000px){
   .board{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:var(--s4);align-items:start}
@@ -438,7 +444,7 @@ textarea{width:100%;min-height:190px;margin-top:10px;font:500 .8rem/1.55 var(--c
   </div>
 </section>
 
-<section class="screen" id="sonuc">
+<section class="screen sade" id="sonuc">
   <div class="inner bar">
     <button class="back" data-act="sor" aria-label="Yeni soru"><svg><use href="#i-back"/></svg><span>Yeni soru</span></button>
     <div class="q"><h2 id="rname"></h2><p class="cap sub"><span id="rcode"></span> · <span id="rorigin"></span></p></div>
@@ -480,12 +486,13 @@ textarea{width:100%;min-height:190px;margin-top:10px;font:500 .8rem/1.55 var(--c
         <div class="todo" id="todo"></div>
         <p class="cap sec" style="margin-top:var(--s2)">Dikkat et<span class="n num" id="wn"></span></p>
         <div class="col" id="warns" style="gap:8px"></div>
-        <p class="cap sec" style="margin-top:var(--s2)">Ayrıntılar</p>
+        <p class="cap sec ayrb" style="margin-top:var(--s2)">Ayrıntılar</p>
         <button class="rowbtn" data-layer="vergiler"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg></span><span class="tx"><b>Vergiler</b><span id="t-vergi"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
         <button class="rowbtn" data-layer="sartlar"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></svg></span><span class="tx"><b>Şartlar ve belgeler</b><span id="t-sart"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
         <button class="rowbtn" data-layer="riskler"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="tx"><b>Riskler</b><span id="t-risk"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
         <button class="rowbtn" data-layer="navlun"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 17h18l-2 4H5z"/><path d="M6 17V9h12v8M9 9V5h6v4"/></svg></span><span class="tx"><b>Navlun</b><span class="num" id="t-navlun"></span></span><svg class="chev"><use href="#i-chev"/></svg></button>
         <button class="rowbtn" data-layer="kaynaklar"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="tx"><b>Kaynaklar</b><span>Resmi dosyalar</span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="ayrbtn" id="ayr" aria-expanded="false">Ayrıntıları göster</button>
                 <p class="disc">Yaklaşık hesap. Beyandan önce müşavirine doğrulat.</p>
       </div>
     </div>
@@ -831,13 +838,15 @@ $('q').addEventListener('keydown',e=>{if($('sug').hidden)return;if(e.key==='Arro
 $('sug').addEventListener('mousedown',e=>e.preventDefault());
 $('sug').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const x=sugL[+b.dataset.sq];$('q').value=x.c?x.t:x.q;ask(x.q)});
 $('q').addEventListener('blur',()=>setTimeout(hideSug,150));
+function sade(a){$('sonuc').classList.toggle('sade',a);$('ayr').textContent=a?'Ayrıntıları göster':'Ayrıntıları gizle';$('ayr').setAttribute('aria-expanded',!a)}
+document.addEventListener('click',e=>{if(e.target.closest('#ayr')){const a=!$('sonuc').classList.contains('sade');sade(a);if(a)$('sonuc').scrollTop=0}});
 function show(c,q,same){
   const r=BY[c[0]];if(!r){toast('Bu kod artık veride yok.');return}
   const ch=+r.c.slice(0,2);
   cur={code:r.c,name:c[1],def:r.t,q,r,ch,textile:GC.tekstil(r.c),full:(selK=null,ch===62),same:same?same.length:0,pre:same?cpre(same):''};touched=false;
   $('val').value=10000;$('vol').value=2;cur.kgT=false;cur.navSel=null;cur.order=(orders.find(o=>o.code===r.c&&o.o===org.name)||{}).id||null;cur.teslim=(()=>{try{return localStorage.getItem('gmr2-teslim')||'EXW'}catch(e){return'EXW'}})();$('teslim').value=cur.teslim;$('city2').value=$('city').value;
   $('rname').textContent=c[1];$('rcode').textContent=r.c;$('o2').value=org.name;
-  step('sonuc');const rc=$('receipt');rc.style.animation='none';rc.offsetWidth;rc.style.animation='';
+  sade(true);step('sonuc');const rc=$('receipt');rc.style.animation='none';rc.offsetWidth;rc.style.animation='';
   $('sonuc').scrollTop=0;calc();
 }
 const NAVD={ikincil_kaynak:['Piyasa verisi','est'],teyit_bekliyor:['Kaba tahmin','warn']};
@@ -998,7 +1007,7 @@ const LAYERS={
 function curOrder(){return cur&&cur.order?orders.find(o=>o.id===cur.order)||null:null}
 function ensureOrder(){let o=curOrder();if(o)return o;o={id:oid(),code:cur.code,name:cur.name,q:cur.q,o:org.name,city:($('city2').value||'').trim(),V:cur.mid.V,m:cur.mid.m,kg:cur.kgT?cur.mid.kg:null,teslim:cur.teslim||'EXW',navSel:cur.navSel,mult:cur.mid.mult,created:Date.now(),st:{},docs:{},files:[],quote:null};orders.unshift(o);cur.order=o.id;ostore();return o}
 function openOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;closeLayer();org=origin(o.o)||origin('Çin');$('o').value=org.name;$('city').value=o.city||'';
-  show([o.code,o.name,''],o.q);cur.order=o.id;$('val').value=o.V;$('vol').value=o.m;if(o.kg!=null){$('kg').value=o.kg;cur.kgT=true}cur.teslim=o.teslim||'EXW';$('teslim').value=cur.teslim;$('city2').value=o.city||'';cur.navSel=o.navSel||null;touched=true;calc()}
+  show([o.code,o.name,''],o.q);cur.order=o.id;$('val').value=o.V;$('vol').value=o.m;if(o.kg!=null){$('kg').value=o.kg;cur.kgT=true}cur.teslim=o.teslim||'EXW';$('teslim').value=cur.teslim;$('city2').value=o.city||'';cur.navSel=o.navSel||null;touched=true;calc();sade(false)}
 const IZIN=ch=>ch<=24?'Tarım ve gıda':ch===30?'İlaç':ch===33?'Kozmetik':ch===28||ch===29||ch===38?'Kimyasal':ch===90?'Tıbbi cihaz':ch===95?'Oyuncak güvenliği':ch===84||ch===85?'Ürün güvenliği (CE)':'';
 const ROLE={tedarikci:'Tedarikçi',musavir:'Müşavir',forwarder:'Forwarder'};
 function steps(){const X=cur.x,S=[];
@@ -1112,8 +1121,8 @@ $('lclose').addEventListener('click',closeLayer);$('scrim').addEventListener('cl
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(layer)closeLayer();else if(document.body.dataset.step!=='sor')step('sor')}});
 $('save').addEventListener('click',()=>{const o=curOrder();
   if(o){if(!confirm('"'+o.name+'" takibini silmek istiyor musun? Adımlar ve ekli belgeler bu cihazdan silinir.'))return;orders=orders.filter(x=>x!==o);(o.files||[]).forEach(f=>fdel(f.id));cur.order=null;ostore();toast('Takip silindi.')}
-  else{ensureOrder();toast('Takibe alındı. Siparişler\'de duruyor.')}calc()});
-$('share').addEventListener('click',()=>copy(`${cur.name} (${cur.code}), ${org.name} menşeli: fabrika fiyatının yaklaşık ×${fmt(cur.mid.mult,2)} katı. GV %${pct(cur.d.g)}, İGV %${pct(cur.d.i)}${cur.d.pref?' (menşe belgesiyle)':''}. Yaklaşık hesap.`,'Özet kopyalandı.'));
+  else{ensureOrder();sade(false);toast('Takibe alındı. Siparişler\'de duruyor.')}calc()});
+$('share').addEventListener('click',()=>copy(`${cur.name} (${cur.code}), ${org.name} menşeli: fabrika fiyatının ×${fmt(cur.mid.mult,2)} katı${cur.haric?' ('+cur.haric+')':''}. GV %${pct(cur.d.g)}, İGV %${pct(cur.d.i)}${cur.d.pref?' (menşe belgesiyle)':''}. Yaklaşık hesap.`,'Özet kopyalandı.'));
 $('ulkeler').innerHTML=ALLC.map(c=>`<option value="${c}">`).join('');
 try{$('o').value=localStorage.getItem('gmr2-origin')||'';$('city').value=localStorage.getItem('gmr2-city')||''}catch(e){}
 $('o2').addEventListener('change',()=>{const n=origin($('o2').value);if(!n){$('o2').value=org.name;return}org=n;$('o2').value=n.name;$('o').value=n.name;try{localStorage.setItem('gmr2-origin',n.name)}catch(e){}calc()});
